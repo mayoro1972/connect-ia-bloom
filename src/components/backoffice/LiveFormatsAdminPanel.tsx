@@ -6,10 +6,9 @@ import { Loader2, RefreshCw, Sparkles, Globe, Calendar, CheckCircle2, X, Archive
 import type { LiveFormatProposal } from "@/hooks/useLiveFormatProposals";
 import AddCalendarEventForm from "@/components/backoffice/AddCalendarEventForm";
 import { callLiveFormatsAdmin } from "@/lib/live-formats-admin";
+import { SUPABASE_PUBLISHABLE_KEY as PUBLISHABLE_KEY, SUPABASE_URL } from "@/integrations/supabase/client";
 
-const PROJECT_ID = import.meta.env.VITE_SUPABASE_PROJECT_ID;
-const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-const FN_BASE = `https://${PROJECT_ID}.supabase.co/functions/v1`;
+const FN_BASE = `${SUPABASE_URL}/functions/v1`;
 
 const STATUS_FILTERS = [
   { key: "draft", label: "Brouillons IA" },

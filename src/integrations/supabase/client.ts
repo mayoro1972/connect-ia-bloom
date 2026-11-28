@@ -6,11 +6,13 @@ const FALLBACK_SUPABASE_URL = "https://wlhznciwuofueffyoflo.supabase.co";
 const FALLBACK_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RxVxXCVvH9NmaVgOOLzmPw_6zDeP6IH";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL?.trim() || FALLBACK_SUPABASE_URL;
-const SUPABASE_PUBLISHABLE_KEY =
-  // Les anciennes clés « anon » (JWT eyJ…) sont désactivées par Supabase depuis le 20/09/2026 :
-  // on ne les utilise plus, même en secours.
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ||
-  FALLBACK_SUPABASE_PUBLISHABLE_KEY;
+// Les anciennes clés « anon » (JWT eyJ…) sont désactivées par Supabase depuis le 20/09/2026
+// (« Legacy API keys are disabled »). Si la configuration du build en fournit encore une,
+// y compris sous le nom VITE_SUPABASE_PUBLISHABLE_KEY, on l'ignore au profit de la clé publishable.
+const envPublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ?? "";
+const SUPABASE_PUBLISHABLE_KEY = envPublishableKey.startsWith("sb_publishable_")
+  ? envPublishableKey
+  : FALLBACK_SUPABASE_PUBLISHABLE_KEY;
 export { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL };
 export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY);
 export const supabaseUnavailableMessage =

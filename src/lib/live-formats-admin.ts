@@ -1,6 +1,5 @@
-const PROJECT_ID = import.meta.env.VITE_SUPABASE_PROJECT_ID;
-const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-const FN_BASE = `https://${PROJECT_ID}.supabase.co/functions/v1`;
+import { SUPABASE_PUBLISHABLE_KEY as PUBLISHABLE_KEY, SUPABASE_URL } from "@/integrations/supabase/client";
+const FN_BASE = `${SUPABASE_URL}/functions/v1`;
 
 // Appel de la fonction live-formats-admin, protégée par la clé admin du back-office.
 export const callLiveFormatsAdmin = async (adminToken: string, action: string, body?: unknown, method: string = "POST") => {
