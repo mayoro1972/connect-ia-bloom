@@ -59,7 +59,11 @@ export const useLiveFormatProposals = () => {
         if (error) throw error;
         if (cancelled) return;
 
-        const items = (data ?? []) as LiveFormatProposal[];
+        // Même règle que le calendrier du site : un événement daté et déjà passé n'est plus proposé.
+        const today = new Date().toISOString().slice(0, 10);
+        const items = ((data ?? []) as (LiveFormatProposal & { end_date?: string | null })[]).filter(
+          (i) => !i.scheduled_date || (i.end_date || i.scheduled_date) >= today,
+        );
         const latestCycle = items[0]?.cycle_start_date;
         const current = latestCycle
           ? items.filter((i) => i.cycle_start_date === latestCycle)

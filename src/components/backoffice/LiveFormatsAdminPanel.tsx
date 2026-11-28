@@ -4,6 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, RefreshCw, Sparkles, Globe, Calendar, CheckCircle2, X, Archive } from "lucide-react";
 import type { LiveFormatProposal } from "@/hooks/useLiveFormatProposals";
+import AddCalendarEventForm from "@/components/backoffice/AddCalendarEventForm";
+import { callLiveFormatsAdmin } from "@/lib/live-formats-admin";
 
 const PROJECT_ID = import.meta.env.VITE_SUPABASE_PROJECT_ID;
 const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -16,22 +18,6 @@ const STATUS_FILTERS = [
   { key: "archived", label: "Archivés" },
   { key: "rejected", label: "Rejetés" },
 ];
-
-const callAdmin = async (action: string, body?: unknown, method: string = "POST") => {
-  const url = new URL(`${FN_BASE}/live-formats-admin`);
-  url.searchParams.set("action", action);
-  const res = await fetch(url, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${PUBLISHABLE_KEY}`,
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.error || "Erreur back-office");
-  return data;
-};
 
 const triggerFn = async (path: string) => {
   const res = await fetch(`${FN_BASE}/${path}`, {
@@ -48,7 +34,7 @@ const triggerFn = async (path: string) => {
   return res.json().catch(() => ({}));
 };
 
-const LiveFormatsAdminPanel = () => {
+const LiveFormatsAdminPanel = ({ adminToken }: { adminToken: string }) => {
   const [items, setItems] = useState<LiveFormatProposal[]>([]);
   const [filter, setFilter] = useState<string>("draft");
   const [loading, setLoading] = useState(false);
@@ -64,7 +50,7 @@ const LiveFormatsAdminPanel = () => {
       const url = new URL(`${FN_BASE}/live-formats-admin`);
       url.searchParams.set("status", filter);
       const res = await fetch(url, {
-        headers: { Authorization: `Bearer ${PUBLISHABLE_KEY}` },
+        headers: { Authorization: `Bearer ${PUBLISHABLE_KEY}`, "x-admin-token": adminToken },
       });
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.error || "Erreur");
@@ -86,7 +72,7 @@ const LiveFormatsAdminPanel = () => {
     setInfo(null);
     try {
       const patch = editing[id] ?? {};
-      await callAdmin(action, { id, ...patch });
+      await callLiveFormatsAdmin(adminToken, action, { id, ...patch });
       setEditing((p) => {
         const n = { ...p };
         delete n[id];
@@ -154,6 +140,15 @@ const LiveFormatsAdminPanel = () => {
           </Button>
         </div>
       </div>
+
+      <AddCalendarEventForm
+        adminToken={adminToken}
+        onCreated={async (published) => {
+          setInfo(published ? "✅ Événement publié : il apparaît sur le site." : "✅ Événement enregistré en brouillon.");
+          setFilter(published ? "published" : "draft");
+          await load();
+        }}
+      />
 
       {info && <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm">{info}</div>}
       {error && <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}

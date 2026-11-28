@@ -10,14 +10,15 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { formatEventDate, useEventCalendar } from "@/hooks/useEventCalendar";
 import { resolveActiveLanguage } from "@/i18n/resolveLanguage";
 
 const sectionCopy = {
   fr: {
-    eyebrow: "Webinaires gratuits · Lancement Côte d'Ivoire",
-    title: "Participez aux webinaires de lancement TransferAI",
+    eyebrow: "Webinaires gratuits · Côte d'Ivoire",
+    title: "Participez aux webinaires gratuits TransferAI",
     subtitle:
-      "En juillet 2026, TransferAI lance ses activités en Côte d'Ivoire. Réservez votre place pour comprendre comment l'IA peut transformer les métiers, les entreprises et les opportunités professionnelles.",
+      "Réservez votre place pour comprendre comment l'IA peut transformer les métiers, les entreprises et les opportunités professionnelles en Côte d'Ivoire.",
     secondaryCta: "Voir tous les webinaires gratuits",
     formatLabel: "En ligne gratuit",
     durationLabel: "60 minutes",
@@ -39,7 +40,7 @@ const sectionCopy = {
       },
       {
         badge: "Talents & carrières",
-        title: "IA, emploi et opportunités : les compétences à développer dès 2026",
+        title: "IA, emploi et opportunités : les compétences à développer dès maintenant",
         desc: "Un webinaire pour découvrir les compétences IA utiles, les prompts à maîtriser et les opportunités à suivre.",
         audience: "Jeunes diplômés, freelances, salariés, personnes en reconversion",
         icon: Users,
@@ -50,7 +51,7 @@ const sectionCopy = {
     eyebrow: "Free webinars · Côte d'Ivoire launch",
     title: "Join TransferAI's launch webinars",
     subtitle:
-      "In July 2026, TransferAI launches its operations in Côte d'Ivoire. Reserve your seat to learn how AI can transform professions, organizations and career opportunities.",
+      "Reserve your seat to learn how AI can transform professions, organizations and career opportunities in Côte d'Ivoire.",
     secondaryCta: "See all free webinars",
     formatLabel: "Free online session",
     durationLabel: "60 minutes",
@@ -72,7 +73,7 @@ const sectionCopy = {
       },
       {
         badge: "Talent & careers",
-        title: "AI, jobs and opportunities: the skills to build from 2026",
+        title: "AI, jobs and opportunities: the skills to build now",
         desc: "A webinar to discover useful AI skills, prompts to master and opportunities worth tracking.",
         audience: "Graduates, freelancers, employees, career switchers",
         icon: Users,
@@ -85,6 +86,13 @@ const MetiersSection = () => {
   const { language } = useLanguage();
   const lang = resolveActiveLanguage(language);
   const copy = sectionCopy[lang];
+  const { upcoming } = useEventCalendar(["webinar"]);
+  const nextWebinar = upcoming[0];
+  const sessionLabel = nextWebinar
+    ? `${lang === "fr" ? "Prochaine session" : "Next session"} · ${formatEventDate(nextWebinar, lang)}`
+    : lang === "fr"
+      ? "Sessions programmées chaque trimestre"
+      : "Sessions scheduled every quarter";
 
   return (
     <section id="metiers" className="bg-background py-24">
@@ -112,7 +120,7 @@ const MetiersSection = () => {
                 <div className="mb-5 grid gap-2 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-2">
                     <CalendarDays size={14} className="text-primary" />
-                    {lang === "fr" ? "Session de lancement · Juillet 2026" : "Launch session · July 2026"}
+                    {sessionLabel}
                   </span>
                   <span className="inline-flex items-center gap-2">
                     <Clock size={14} className="text-primary" />

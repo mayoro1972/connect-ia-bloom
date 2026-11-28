@@ -16,19 +16,18 @@ Deno.serve(async (req) => {
   try {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    const ADMIN_TOKEN = Deno.env.get("BACKOFFICE_ADMIN_TOKEN");
+    // Même clé admin que le reste du back-office (CONTENT_ADMIN_TOKEN). Avant le 28/11/2026,
+    // BACKOFFICE_ADMIN_TOKEN n'était pas configuré et la fonction acceptait tout le monde.
+    const ADMIN_TOKEN = Deno.env.get("BACKOFFICE_ADMIN_TOKEN") || Deno.env.get("CONTENT_ADMIN_TOKEN") || "";
 
     if (!SUPABASE_URL || !SERVICE_ROLE) throw new Error("Supabase env missing");
 
-    // Vérification admin token (si configuré côté projet)
-    if (ADMIN_TOKEN) {
-      const provided = req.headers.get("x-admin-token");
-      if (provided !== ADMIN_TOKEN) {
-        return new Response(JSON.stringify({ error: "unauthorized" }), {
-          status: 401,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
+    const provided = req.headers.get("x-admin-token") ?? "";
+    if (!ADMIN_TOKEN || provided !== ADMIN_TOKEN) {
+      return new Response(JSON.stringify({ success: false, error: "unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const supabase = createClient(SUPABASE_URL, SERVICE_ROLE);
@@ -54,6 +53,55 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
+
+    // Ajout manuel d'un événement au calendrier du site (back-office).
+    if (action === "create") {
+      const s = (v: unknown, max = 500) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+      const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
+      const formatType = s(body.format_type, 20);
+      const titleFr = s(body.title_fr, 200);
+      const scheduled = s(body.scheduled_date, 10);
+      if (!["webinar", "seminar", "training", "conference"].includes(formatType) || !titleFr || !isDate(scheduled)) {
+        return new Response(JSON.stringify({ success: false, error: "format_type, title_fr et scheduled_date sont obligatoires" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const endDate = s(body.end_date, 10);
+      const d = new Date(`${scheduled}T12:00:00Z`);
+      const quarterStart = `${d.getUTCFullYear()}-${String(Math.floor(d.getUTCMonth() / 3) * 3 + 1).padStart(2, "0")}-01`;
+      const publish = body.publish !== false;
+      const row = {
+        format_type: formatType,
+        cycle_start_date: quarterStart,
+        rank: 99,
+        title_fr: titleFr,
+        title_en: s(body.title_en, 200) || titleFr,
+        subtitle_fr: s(body.subtitle_fr, 400) || null,
+        subtitle_en: s(body.subtitle_en, 400) || null,
+        description_fr: s(body.description_fr, 2000) || null,
+        description_en: s(body.description_en, 2000) || null,
+        target_audience_fr: s(body.target_audience_fr, 300) || null,
+        scheduled_date: scheduled,
+        end_date: isDate(endDate) && endDate >= scheduled ? endDate : null,
+        start_time: /^\d{2}:\d{2}$/.test(s(body.start_time, 5)) ? s(body.start_time, 5) : null,
+        duration_minutes: Number.isFinite(Number(body.duration_minutes)) && Number(body.duration_minutes) > 0 ? Math.round(Number(body.duration_minutes)) : null,
+        location_fr: s(body.location_fr, 200) || null,
+        location_en: s(body.location_en, 200) || null,
+        is_online: body.is_online === true,
+        registration_url: /^(https?:\/\/|\/)/.test(s(body.registration_url, 500)) ? s(body.registration_url, 500) : null,
+        status: publish ? "published" : "draft",
+        published_at: publish ? new Date().toISOString() : null,
+        ai_provider: "manuel",
+      };
+      const { data, error } = await supabase.from("live_format_proposals").insert(row).select().single();
+      if (error) throw error;
+      return new Response(JSON.stringify({ success: true, item: data }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const { id, ...patch } = body;
     if (!id) throw new Error("id required");
 

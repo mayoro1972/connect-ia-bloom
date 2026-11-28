@@ -1391,7 +1391,7 @@ const BackOfficePage = () => {
                 </div>
               </TabsContent>
               <TabsContent value="live-formats" className="space-y-6">
-                <LiveFormatsAdminPanel />
+                <LiveFormatsAdminPanel adminToken={adminToken} />
               </TabsContent>
             </Tabs>
           </div>

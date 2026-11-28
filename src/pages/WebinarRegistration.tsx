@@ -14,6 +14,7 @@ import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
 import { metierKeyToDomain } from "@/lib/site-links";
 import { getWebinarSubmitErrorMessage } from "@/lib/webinar-submit-errors";
 import { formations as formationsData } from "@/data/formations";
+import { usePlannedWebinarDate } from "@/hooks/useEventCalendar";
 import { CheckCircle2, CalendarDays, Sparkles } from "lucide-react";
 
 const sectorOptions = [
@@ -70,7 +71,7 @@ const copy = {
     error: "Une erreur est survenue. Merci de réessayer.",
     other: "Autre",
     none: "— Sélectionner —",
-    plannedDate: (date: string) => `Dates prévisionnelles : ${date} — heures à préciser (confirmation par email)`,
+    plannedDate: (date: string) => `Date prévue : ${date} — horaire confirmé par e-mail`,
   },
   en: {
     badge: "Free webinar",
@@ -107,7 +108,7 @@ const copy = {
     error: "An error occurred. Please try again.",
     other: "Other",
     none: "— Select —",
-    plannedDate: (date: string) => `Tentative dates: ${date} — times to be confirmed (final confirmation by email)`,
+    plannedDate: (date: string) => `Planned date: ${date} — time confirmed by email`,
   },
 } as const;
 
@@ -156,11 +157,7 @@ const WebinarRegistration = () => {
     setForm((prev) => ({ ...prev, language: lang }));
   }, [lang]);
 
-  const plannedDate = useMemo(() => {
-    return lang === "fr"
-      ? "entre le 17 juillet 2026 et le 19 juillet 2026"
-      : "between July 17, 2026 and July 19, 2026";
-  }, [lang]);
+  const plannedDate = usePlannedWebinarDate(lang, params.get("date"));
 
   const formationsForDomain = useMemo(() => {
     if (!form.domain_key || form.domain_key === "other") return [];

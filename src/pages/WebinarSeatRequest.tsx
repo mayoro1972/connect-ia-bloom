@@ -14,6 +14,7 @@ import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
 import { metierKeyToDomain } from "@/lib/site-links";
 import { getWebinarSubmitErrorMessage } from "@/lib/webinar-submit-errors";
 import { formations as formationsData } from "@/data/formations";
+import { usePlannedWebinarDate } from "@/hooks/useEventCalendar";
 import { CheckCircle2, CalendarDays, Sparkles, BadgeCheck } from "lucide-react";
 
 const sectorOptions = [
@@ -72,7 +73,7 @@ const copy = {
     none: "— Sélectionner —",
     notice:
       "Ce webinaire est un format premium à accès limité. Les conditions de participation et le tarif vous seront communiqués par notre équipe après réception de votre demande.",
-    plannedDate: (date: string) => `Dates prévisionnelles : ${date} — heures à préciser (confirmation par email)`,
+    plannedDate: (date: string) => `Date prévue : ${date} — horaire confirmé par e-mail`,
   },
   en: {
     badge: "Seat request",
@@ -111,7 +112,7 @@ const copy = {
     none: "— Select —",
     notice:
       "This webinar is a premium, limited-seat format. Participation conditions and fee will be shared by our team after we receive your request.",
-    plannedDate: (date: string) => `Tentative dates: ${date} — times to be confirmed (final confirmation by email)`,
+    plannedDate: (date: string) => `Planned date: ${date} — time confirmed by email`,
   },
 } as const;
 
@@ -160,11 +161,7 @@ const WebinarSeatRequest = () => {
     setForm((prev) => ({ ...prev, language: lang }));
   }, [lang]);
 
-  const plannedDate = useMemo(() => {
-    return lang === "fr"
-      ? "entre le 17 juillet 2026 et le 19 juillet 2026"
-      : "between July 17, 2026 and July 19, 2026";
-  }, [lang]);
+  const plannedDate = usePlannedWebinarDate(lang, params.get("date"));
 
   const formationsForDomain = useMemo(() => {
     if (!form.domain_key || form.domain_key === "other") return [];

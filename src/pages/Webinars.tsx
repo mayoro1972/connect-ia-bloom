@@ -7,14 +7,15 @@ import PageTransition from "@/components/PageTransition";
 import AnimatedLogoWatermarks from "@/components/AnimatedLogoWatermarks";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { resolveActiveLanguage } from "@/i18n/resolveLanguage";
+import EventCalendarList from "@/components/events/EventCalendarList";
 
 const pageCopy = {
   fr: {
     title: "Webinaires gratuits TransferAI Côte d'Ivoire",
     subtitle:
-      "En juillet 2026, TransferAI lance ses activités en Côte d'Ivoire. Inscrivez-vous gratuitement pour découvrir comment l'IA peut transformer les métiers, les entreprises et les opportunités professionnelles.",
-    badge: "Lancement · Juillet 2026",
-    introTitle: "Trois portes d'entrée pour passer de la curiosité à l'action",
+      "Inscrivez-vous gratuitement à nos webinaires pour découvrir comment l'IA peut transformer les métiers, les entreprises et les opportunités professionnelles en Côte d'Ivoire.",
+    badge: "Gratuit · En ligne",
+    introTitle: "Nos trois thèmes : trois portes d'entrée pour passer à l'action",
     introDesc:
       "Chaque webinaire est conçu pour une audience précise, avec des exemples concrets, des prompts utiles et une orientation claire vers les prochaines étapes TransferAI.",
     formatLabel: "En ligne gratuit",
@@ -40,7 +41,7 @@ const pageCopy = {
       },
       {
         badge: "Talents & carrières",
-        title: "IA, emploi et opportunités : les compétences à développer dès 2026",
+        title: "IA, emploi et opportunités : les compétences à développer dès maintenant",
         desc: "Découvrir les compétences IA les plus utiles, les prompts à maîtriser et les opportunités d'emploi, de mission ou de reconversion à suivre.",
         audience: "Jeunes diplômés, freelances, salariés, personnes en reconversion",
         outcomes: ["Compétences IA clés", "Opportunités à surveiller", "Conseils pour se positionner"],
@@ -51,9 +52,9 @@ const pageCopy = {
   en: {
     title: "Free TransferAI Webinars for Côte d'Ivoire",
     subtitle:
-      "In July 2026, TransferAI launches its operations in Côte d'Ivoire. Register for free to discover how AI can transform professions, companies and career opportunities.",
-    badge: "Launch · July 2026",
-    introTitle: "Three entry points to move from curiosity to action",
+      "Register for free to our webinars and discover how AI can transform professions, companies and career opportunities in Côte d'Ivoire.",
+    badge: "Free · Online",
+    introTitle: "Our three themes: three entry points to take action",
     introDesc:
       "Each webinar is designed for a specific audience, with concrete examples, useful prompts and a clear next step into TransferAI.",
     formatLabel: "Free online session",
@@ -79,7 +80,7 @@ const pageCopy = {
       },
       {
         badge: "Talent & careers",
-        title: "AI, jobs and opportunities: the skills to build from 2026",
+        title: "AI, jobs and opportunities: the skills to build now",
         desc: "Discover the most useful AI skills, prompts to master and job, mission or career-switching opportunities worth tracking.",
         audience: "Graduates, freelancers, employees, career switchers",
         outcomes: ["Key AI skills", "Opportunities to watch", "Positioning advice"],
@@ -100,6 +101,15 @@ const Webinars = () => {
         <AnimatedLogoWatermarks />
         <Navbar />
         <PageHeader badge={copy.badge} title={copy.title} subtitle={copy.subtitle} />
+
+        <section className="pt-16">
+          <div className="container mx-auto max-w-4xl px-4 lg:px-8">
+            <h2 className="mb-6 text-center font-heading text-3xl font-bold text-card-foreground md:text-4xl">
+              {lang === "fr" ? "Prochaines sessions" : "Upcoming sessions"}
+            </h2>
+            <EventCalendarList lang={lang} types={["webinar"]} showPast />
+          </div>
+        </section>
 
         <section className="py-16">
           <div className="container mx-auto px-4 lg:px-8">
@@ -125,7 +135,7 @@ const Webinars = () => {
                   <div className="mt-5 space-y-2 text-xs text-muted-foreground">
                     <span className="flex items-center gap-2">
                       <CalendarDays size={14} className="text-primary" />
-                      {lang === "fr" ? "Session de lancement · Juillet 2026" : "Launch session · July 2026"}
+                      {lang === "fr" ? "Sessions programmées chaque trimestre" : "Sessions scheduled every quarter"}
                     </span>
                     <span className="flex items-center gap-2">
                       <Clock size={14} className="text-primary" />
@@ -161,7 +171,7 @@ const Webinars = () => {
 
             <div className="mt-12 rounded-[2rem] border border-primary/10 bg-[linear-gradient(135deg,hsl(225_48%_14%),hsl(226_40%_10%))] p-8 text-center md:p-10">
               <h2 className="font-heading text-2xl font-bold text-white">
-                {lang === "fr" ? "Préparez le lancement TransferAI Côte d'Ivoire" : "Prepare for the TransferAI Côte d'Ivoire launch"}
+                {lang === "fr" ? "Restez informé des prochaines sessions" : "Stay informed about upcoming sessions"}
               </h2>
               <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-white/72">
                 {lang === "fr"
