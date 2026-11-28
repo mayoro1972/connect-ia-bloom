@@ -5,14 +5,13 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PageTransition from "@/components/PageTransition";
 import AnimatedLogoWatermarks from "@/components/AnimatedLogoWatermarks";
+import { SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
 
 const supabaseUrl =
   import.meta.env.VITE_SUPABASE_URL?.trim() ||
   "https://wlhznciwuofueffyoflo.supabase.co";
 const supabaseAnonKey =
-  import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() ||
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ||
-  "sb_publishable_RxVxXCVvH9NmaVgOOLzmPw_6zDeP6IH";
+  SUPABASE_PUBLISHABLE_KEY;
 const isConfigured = true;
 
 type PackPayload = {
@@ -47,8 +46,8 @@ function parseQuestionBlocks(text: string): QuestionBlock[] {
     const isHeading =
       /^#{1,3}\s/.test(line) ||
       /^\*\*[^*]+\*\*\s*$/.test(line) ||
-      /^\d+[\.\)]\s+[A-ZÀÂÉÈÊËÎÏÔÙÛÜÇ]/.test(line) ||
-      /^[IVX]+[\.\)]\s/.test(line);
+      /^\d+[.)]\s+[A-ZÀÂÉÈÊËÎÏÔÙÛÜÇ]/.test(line) ||
+      /^[IVX]+[.)]\s/.test(line);
 
     if (isHeading) {
       if (current) blocks.push(current);

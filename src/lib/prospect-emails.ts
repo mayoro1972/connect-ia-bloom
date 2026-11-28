@@ -3,6 +3,7 @@ import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { getEmailGreeting } from "@/lib/email-greetings";
 import { contactDetails } from "@/lib/site-links";
+import { SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
 
 export type ProspectEmailIntent =
   | "demande-catalogue"
@@ -124,8 +125,7 @@ export const sendProspectEmailNotifications = async (payload: ProspectEmailPaylo
     const language = resolveOutboundLanguage(payload.language);
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
     const functionKey =
-      import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() ||
-      import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
+      SUPABASE_PUBLISHABLE_KEY;
 
     if (!supabaseUrl || !functionKey) {
       return {

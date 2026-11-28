@@ -7,6 +7,7 @@ import PageTransition from "@/components/PageTransition";
 import AnimatedLogoWatermarks from "@/components/AnimatedLogoWatermarks";
 import { useToast } from "@/hooks/use-toast";
 import { isSupabaseConfigured, supabaseUnavailableMessage } from "@/integrations/supabase/client";
+import { SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
 
 const hashPassword = async (value: string) => {
   const data = new TextEncoder().encode(value);
@@ -42,8 +43,7 @@ const ProspectAuditLoginPage = () => {
       const passwordHash = await hashPassword(password);
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
       const anonJwt =
-        import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() ||
-        import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
+        SUPABASE_PUBLISHABLE_KEY;
 
       const response = await fetch(`${supabaseUrl}/functions/v1/prospect-audit-access`, {
         method: "POST",

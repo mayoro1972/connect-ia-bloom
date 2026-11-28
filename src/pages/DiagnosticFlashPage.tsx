@@ -17,10 +17,11 @@ import {
   type FlashChallenge,
   type FlashProfile,
 } from "@/data/diagnosticFlash";
+import { SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim() || "https://wlhznciwuofueffyoflo.supabase.co";
 const supabaseKey =
-  import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() || "";
+  SUPABASE_PUBLISHABLE_KEY;
 
 const MAX_CHALLENGES = 3;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
