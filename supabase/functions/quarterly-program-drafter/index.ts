@@ -185,7 +185,7 @@ Deno.serve(async (req) => {
       )
       .join("")}
   </table>
-  <p style="margin-top:20px"><strong>Pour valider :</strong> ouvrez le back-office, onglet des formats live, filtre « Brouillons IA ».
+  <p style="margin-top:20px"><strong>Pour valider :</strong> ouvrez le back-office, onglet « Formats live IA », filtre « À valider ».
   Modifiez ou rejetez ce qui ne convient pas, puis cliquez sur « Publier tout le trimestre ».
   Les événements apparaîtront sur le site et disparaîtront d'eux-mêmes un mois après leur date.</p>
   <p><a href="${BACKOFFICE_URL}" style="background:#f97316;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">Ouvrir le back-office</a></p>
@@ -195,7 +195,7 @@ Deno.serve(async (req) => {
     `Programme du ${label} prêt en brouillon (rien n'est encore publié) :`,
     ...lines,
     ``,
-    `Pour valider : ${BACKOFFICE_URL} → Brouillons IA → « Publier tout le trimestre ».`,
+    `Pour valider : ${BACKOFFICE_URL} → onglet « Formats live IA » → filtre « À valider » → « Publier tout le trimestre ».`,
   ].join("\n");
   const emailStatus = await sendEmail(VALIDATION_EMAIL, `[TransferAI] Programme des événements ${label} à valider`, html, text);
 

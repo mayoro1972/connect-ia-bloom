@@ -11,7 +11,7 @@ import { SUPABASE_PUBLISHABLE_KEY as PUBLISHABLE_KEY, SUPABASE_URL } from "@/int
 const FN_BASE = `${SUPABASE_URL}/functions/v1`;
 
 const STATUS_FILTERS = [
-  { key: "draft", label: "Brouillons IA" },
+  { key: "draft", label: "À valider" },
   { key: "approved", label: "Approuvés" },
   { key: "published", label: "Publiés" },
   { key: "archived", label: "Archivés" },
@@ -204,7 +204,7 @@ const LiveFormatsAdminPanel = ({ adminToken }: { adminToken: string }) => {
         <div className="flex justify-center p-12"><Loader2 className="size-6 animate-spin" /></div>
       ) : items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-12 text-center text-sm text-muted-foreground">
-          Aucune proposition avec ce statut. Lancez "Générer" pour créer un nouveau cycle.
+          Aucun événement dans cette catégorie. Le prochain programme trimestriel arrivera ici, dans « À valider ».
         </div>
       ) : (
         <div className="space-y-4">
