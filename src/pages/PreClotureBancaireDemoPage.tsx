@@ -15,14 +15,17 @@ type AccountRow = {
   support_required: boolean;
   support_received: boolean;
   owner: string;
+  detected_hours_ago: number;
 };
 
+// Montants et anciennetés recalibrés le 16/07/2026 à la suite d'un audit terrain avec un
+// expert-comptable (ordres de grandeur réels + délai de 48h pour fournir un justificatif).
 const defaultRows: AccountRow[] = [
-  { id: "r1", account_code: "512000", account_label: "Banque principale", current_amount: 325000000, previous_amount: 282000000, support_required: true, support_received: true, owner: "Trésorerie" },
-  { id: "r2", account_code: "471200", account_label: "Compte d'attente opérations cartes", current_amount: 18900000, previous_amount: 4200000, support_required: true, support_received: false, owner: "Opérations bancaires" },
-  { id: "r3", account_code: "616300", account_label: "Frais réseau et télétransmission", current_amount: 28400000, previous_amount: 29100000, support_required: false, support_received: false, owner: "Back office" },
-  { id: "r4", account_code: "445700", account_label: "TVA à régulariser", current_amount: 21700000, previous_amount: 7600000, support_required: true, support_received: false, owner: "Comptabilité fiscale" },
-  { id: "r5", account_code: "628100", account_label: "Charges diverses à justifier", current_amount: 9600000, previous_amount: 1180000, support_required: true, support_received: false, owner: "Comptabilité générale" },
+  { id: "r1", account_code: "512000", account_label: "Banque principale", current_amount: 32500000, previous_amount: 28200000, support_required: true, support_received: true, owner: "Trésorerie", detected_hours_ago: 24 },
+  { id: "r2", account_code: "471200", account_label: "Compte d'attente opérations cartes", current_amount: 18900000, previous_amount: 4200000, support_required: true, support_received: false, owner: "Opérations bancaires", detected_hours_ago: 150 },
+  { id: "r3", account_code: "616300", account_label: "Frais réseau et télétransmission", current_amount: 2840000, previous_amount: 2910000, support_required: false, support_received: false, owner: "Back office", detected_hours_ago: 24 },
+  { id: "r4", account_code: "445700", account_label: "TVA à régulariser", current_amount: 2170000, previous_amount: 7600000, support_required: true, support_received: false, owner: "Comptabilité fiscale", detected_hours_ago: 20 },
+  { id: "r5", account_code: "628100", account_label: "Charges diverses à justifier", current_amount: 960000, previous_amount: 1180000, support_required: true, support_received: false, owner: "Comptabilité générale", detected_hours_ago: 72 },
 ];
 
 const emptyRow = (): AccountRow => ({
@@ -34,6 +37,7 @@ const emptyRow = (): AccountRow => ({
   support_required: true,
   support_received: false,
   owner: "",
+  detected_hours_ago: 0,
 });
 
 const PreClotureBancaireDemoPage = () => {
@@ -42,7 +46,7 @@ const PreClotureBancaireDemoPage = () => {
   const [currency, setCurrency] = useState("FCFA");
   const [managerEmail, setManagerEmail] = useState("");
   const [recipients, setRecipients] = useState("");
-  const [absThreshold, setAbsThreshold] = useState("10000000");
+  const [absThreshold, setAbsThreshold] = useState("3000000");
   const [relThreshold, setRelThreshold] = useState("0.15");
   const [rows, setRows] = useState<AccountRow[]>(defaultRows);
 
@@ -83,7 +87,12 @@ const PreClotureBancaireDemoPage = () => {
         recipients: recipients.split(",").map((s) => s.trim()).filter(Boolean),
         absolute_variation_threshold: Number(absThreshold || 0),
         relative_variation_threshold: Number(relThreshold || 0),
-        rows: rows.map(({ id: _id, ...rest }) => rest),
+        rows: rows.map(({ id: _id, detected_hours_ago, ...rest }) => ({
+          ...rest,
+          // Simule "détecté il y a X heures" pour pouvoir démontrer en direct l'alerte de
+          // délai de 48h (le workflow n8n calcule sla_breached à partir de detected_at).
+          detected_at: new Date(Date.now() - (detected_hours_ago || 0) * 3600000).toISOString(),
+        })),
       },
     });
 
@@ -201,6 +210,7 @@ const PreClotureBancaireDemoPage = () => {
                     <th className="p-2 text-center">Justif. requis</th>
                     <th className="p-2 text-center">Justif. reçu</th>
                     <th className="p-2 text-left">Responsable</th>
+                    <th className="p-2 text-left">Détecté depuis (h)</th>
                     <th className="p-2"></th>
                   </tr>
                 </thead>
@@ -227,6 +237,16 @@ const PreClotureBancaireDemoPage = () => {
                       </td>
                       <td className="p-1.5">
                         <input className="w-32 rounded border border-[#D8DEE6] px-2 py-1" value={row.owner} onChange={(e) => updateRow(row.id, { owner: e.target.value })} />
+                      </td>
+                      <td className="p-1.5">
+                        <input
+                          type="number"
+                          min={0}
+                          className="w-20 rounded border border-[#D8DEE6] px-2 py-1"
+                          value={row.detected_hours_ago}
+                          onChange={(e) => updateRow(row.id, { detected_hours_ago: Number(e.target.value || 0) })}
+                          title="Simule l'ancienneté de l'écart pour démontrer l'alerte de délai de 48h"
+                        />
                       </td>
                       <td className="p-1.5 text-center">
                         <button type="button" onClick={() => removeRow(row.id)} className="text-[#B3261E] hover:opacity-70" title="Supprimer">
