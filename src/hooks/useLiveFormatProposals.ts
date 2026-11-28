@@ -50,6 +50,7 @@ export const useLiveFormatProposals = () => {
       try {
         setLoading(true);
         // Cast en `any` car la table est nouvelle et types.ts est auto-généré
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const sb = supabase as any;
         const { data, error } = await sb
           .from("live_format_proposals")
