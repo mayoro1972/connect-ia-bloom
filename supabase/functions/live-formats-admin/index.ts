@@ -102,6 +102,28 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Validation du programme trimestriel : publie tous les brouillons d'un trimestre.
+    if (action === "publish-cycle") {
+      const cycle = typeof body.cycle_start_date === "string" ? body.cycle_start_date : "";
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(cycle)) {
+        return new Response(JSON.stringify({ success: false, error: "cycle_start_date requis" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const { data, error } = await supabase
+        .from("live_format_proposals")
+        .update({ status: "published", published_at: new Date().toISOString() })
+        .eq("cycle_start_date", cycle)
+        .eq("status", "draft")
+        .select("id");
+      if (error) throw error;
+      return new Response(JSON.stringify({ success: true, published: data?.length ?? 0 }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const { id, ...patch } = body;
     if (!id) throw new Error("id required");
 

@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export type LiveFormatProposal = {
   id: string;
-  format_type: "seminar" | "webinar";
+  format_type: "seminar" | "webinar" | "training" | "conference";
   cycle_start_date: string;
   rank: number;
   title_fr: string;
@@ -22,6 +22,10 @@ export type LiveFormatProposal = {
   key_benefits_fr: string[] | null;
   key_benefits_en: string[] | null;
   scheduled_date: string | null;
+  end_date?: string | null;
+  start_time?: string | null;
+  location_fr?: string | null;
+  ai_provider?: string | null;
   duration_minutes: number | null;
   format_label_fr: string | null;
   format_label_en: string | null;

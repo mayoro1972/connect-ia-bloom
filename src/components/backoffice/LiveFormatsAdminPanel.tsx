@@ -123,7 +123,8 @@ const LiveFormatsAdminPanel = ({ adminToken }: { adminToken: string }) => {
         <div>
           <h3 className="font-heading text-lg font-bold">Formats live (séminaires & webinaires)</h3>
           <p className="text-sm text-muted-foreground">
-            Génération bi-mensuelle automatique (1er & 15) à partir des tendances scrappées en Côte d'Ivoire / Afrique de l'Ouest.
+            Programme trimestriel préparé automatiquement le 15 mars, juin, septembre et décembre (6 webinaires + 1 séminaire),
+            envoyé à infos@transferai.ci pour validation. Les événements publiés disparaissent du site un mois après leur date.
           </p>
         </div>
         <div className="flex gap-2">
@@ -169,6 +170,37 @@ const LiveFormatsAdminPanel = ({ adminToken }: { adminToken: string }) => {
         ))}
       </div>
 
+      {filter === "draft" && !loading && items.length > 0 && (
+        <div className="flex flex-wrap gap-2 rounded-2xl border border-emerald-300 bg-emerald-50 p-4">
+          <p className="w-full text-sm text-emerald-900">
+            Relisez et ajustez les brouillons ci-dessous (titres, dates), rejetez ceux qui ne conviennent pas, puis publiez le trimestre en une fois.
+          </p>
+          {Array.from(new Set(items.map((i) => i.cycle_start_date))).map((cycle) => (
+            <Button
+              key={cycle}
+              size="sm"
+              disabled={!!busy}
+              onClick={async () => {
+                setBusy("cycle:" + cycle);
+                setError(null);
+                try {
+                  const r = await callLiveFormatsAdmin(adminToken, "publish-cycle", { cycle_start_date: cycle });
+                  setInfo(`✅ ${r.published} événement(s) publié(s) sur le site.`);
+                  await load();
+                } catch (e) {
+                  setError(e instanceof Error ? e.message : "Erreur");
+                } finally {
+                  setBusy(null);
+                }
+              }}
+            >
+              {busy === "cycle:" + cycle ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CheckCircle2 className="mr-2 size-4" />}
+              Publier tout le trimestre (à partir du {new Date(`${cycle}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })})
+            </Button>
+          ))}
+        </div>
+      )}
+
       {loading ? (
         <div className="flex justify-center p-12"><Loader2 className="size-6 animate-spin" /></div>
       ) : items.length === 0 ? (
@@ -190,7 +222,7 @@ const LiveFormatsAdminPanel = ({ adminToken }: { adminToken: string }) => {
               <div key={it.id} className="rounded-2xl border border-border bg-card p-5">
                 <div className="mb-3 flex flex-wrap items-center gap-2">
                   <Badge variant={it.format_type === "seminar" ? "default" : "secondary"}>
-                    {it.format_type === "seminar" ? "Séminaire" : "Webinaire"} #{it.rank}
+                    {({ seminar: "Séminaire", webinar: "Webinaire", training: "Formation", conference: "Conférence" } as Record<string, string>)[it.format_type] ?? it.format_type} #{it.rank}
                   </Badge>
                   <Badge variant="outline" className="gap-1">
                     <Calendar className="size-3" /> Cycle {it.cycle_start_date}
@@ -199,6 +231,12 @@ const LiveFormatsAdminPanel = ({ adminToken }: { adminToken: string }) => {
                     <Badge variant="outline">Score tendance: {Math.round(it.trend_score)}</Badge>
                   )}
                   {it.domain_key && <Badge variant="outline">{it.domain_key}</Badge>}
+                  {it.scheduled_date && (
+                    <Badge variant="outline" className="gap-1 border-primary/40 text-primary">
+                      📅 {new Date(`${it.scheduled_date}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
+                      {it.start_time ? ` · ${it.start_time}` : ""}
+                    </Badge>
+                  )}
                   <Badge>{it.status}</Badge>
                 </div>
 
@@ -212,6 +250,13 @@ const LiveFormatsAdminPanel = ({ adminToken }: { adminToken: string }) => {
                     />
                     <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">FR — Description</label>
                     <Textarea rows={3} value={descFr} onChange={(e) => updateField("description_fr", e.target.value)} />
+                    <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Date</label>
+                    <input
+                      type="date"
+                      className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+                      value={(patch.scheduled_date ?? it.scheduled_date ?? "") as string}
+                      onChange={(e) => updateField("scheduled_date", e.target.value)}
+                    />
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">EN — Title</label>
@@ -249,7 +294,7 @@ const LiveFormatsAdminPanel = ({ adminToken }: { adminToken: string }) => {
                 )}
 
                 <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-3">
-                  <Button size="sm" variant="outline" onClick={() => handleAction(it.id, "update")} disabled={!!busy || !patch.title_fr}>
+                  <Button size="sm" variant="outline" onClick={() => handleAction(it.id, "update")} disabled={!!busy || Object.keys(patch).length === 0}>
                     Enregistrer modifications
                   </Button>
                   {it.status === "draft" && (
