@@ -26,3 +26,6 @@ verify_jwt = false
 
 [functions.newsletter-unsubscribe]
 verify_jwt = false
+
+[functions.diagnostic-flash]
+verify_jwt = false

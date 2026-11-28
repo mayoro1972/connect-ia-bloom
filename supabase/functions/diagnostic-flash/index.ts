@@ -1,0 +1,224 @@
+// Diagnostic IA Flash — enregistre le résultat d'un prospect et envoie deux courriels :
+//  1. au prospect : la synthèse de son diagnostic (contenu fixe, aucun texte libre réinjecté),
+//  2. à l'administrateur TransferAI : la fiche du prospect pour relance.
+// Appelée par la page /diagnostic-ia-flash. Si elle échoue, la page affiche quand même le résultat.
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { getSupabaseSecretKey } from "../_shared/supabase-secret.ts";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Garde-fou anti-abus : un formulaire public qui envoie un courriel peut servir à spammer une adresse.
+const MAX_PER_EMAIL_PER_DAY = 3;
+const SITE_URL = Deno.env.get("SITE_URL")?.trim() || "https://www.transferai.ci";
+const ADMIN_FALLBACK = Deno.env.get("DIAGNOSTIC_FLASH_ADMIN_EMAIL")?.trim() || "contact@transferai.ci";
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+const clean = (v: unknown, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+const escapeHtml = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+type UseCase = { id: string; title: string; gain: string };
+type Payload = {
+  full_name?: string;
+  email?: string;
+  organization?: string;
+  job_title?: string;
+  phone?: string;
+  country?: string;
+  sector?: string;
+  company_size?: string;
+  challenges?: string[];
+  answers?: Record<string, number>;
+  consent_contact?: boolean;
+  result?: {
+    percent?: number;
+    level?: number;
+    levelLabel?: string;
+    weakest?: string;
+    weakestLabel?: string;
+    firstStep?: { title?: string; detail?: string };
+    useCases?: UseCase[];
+    dimensions?: { label?: string; percent?: number }[];
+  };
+};
+
+async function sendEmail(to: string, subject: string, html: string, text: string, replyTo?: string) {
+  const key = Deno.env.get("RESEND_API_KEY");
+  if (!key) return "skipped_no_key";
+  const from = Deno.env.get("MAIL_FROM") || Deno.env.get("FROM_EMAIL") || "TransferAI Africa <contact@transferai.ci>";
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to: [to], subject, html, text, reply_to: replyTo }),
+    });
+    return res.ok ? "sent" : `error_${res.status}`;
+  } catch {
+    return "error_network";
+  }
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+
+  let p: Payload;
+  try {
+    p = await req.json();
+  } catch {
+    return json({ error: "invalid_json" }, 400);
+  }
+
+  const fullName = clean(p.full_name, 120);
+  const email = clean(p.email, 200).toLowerCase();
+  const organization = clean(p.organization, 160);
+  if (!fullName || !organization || !EMAIL_RE.test(email)) {
+    return json({ error: "missing_or_invalid_fields" }, 400);
+  }
+
+  const r = p.result ?? {};
+  const percent = Math.max(0, Math.min(100, Math.round(Number(r.percent) || 0)));
+  const level = Math.max(1, Math.min(5, Math.round(Number(r.level) || 1)));
+  const levelLabel = clean(r.levelLabel, 40);
+  const useCases = (Array.isArray(r.useCases) ? r.useCases : []).slice(0, 3).map((u) => ({
+    id: clean(u?.id, 40),
+    title: clean(u?.title, 120),
+    gain: clean(u?.gain, 240),
+  }));
+  const firstStepTitle = clean(r.firstStep?.title, 160);
+  const firstStepDetail = clean(r.firstStep?.detail, 400);
+  const dimensions = (Array.isArray(r.dimensions) ? r.dimensions : []).slice(0, 6).map((d) => ({
+    label: clean(d?.label, 60),
+    percent: Math.max(0, Math.min(100, Math.round(Number(d?.percent) || 0))),
+  }));
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+  const supabase = createClient(supabaseUrl, getSupabaseSecretKey(), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const { count } = await supabase
+    .from("diagnostic_flash_submissions")
+    .select("id", { count: "exact", head: true })
+    .eq("email", email)
+    .gte("created_at", since);
+  if ((count ?? 0) >= MAX_PER_EMAIL_PER_DAY) return json({ error: "rate_limited" }, 429);
+
+  const answers: Record<string, number> = {};
+  for (const [k, v] of Object.entries(p.answers ?? {}).slice(0, 30)) {
+    if (/^[a-z0-9-]{1,20}$/.test(k) && Number.isFinite(Number(v))) answers[k] = Number(v);
+  }
+
+  const { data: row, error } = await supabase
+    .from("diagnostic_flash_submissions")
+    .insert({
+      full_name: fullName,
+      email,
+      organization,
+      job_title: clean(p.job_title, 120) || null,
+      phone: clean(p.phone, 40) || null,
+      country: clean(p.country, 80) || null,
+      sector: clean(p.sector, 80) || null,
+      company_size: clean(p.company_size, 40) || null,
+      challenges: (Array.isArray(p.challenges) ? p.challenges : []).slice(0, 10).map((c) => clean(c, 40)),
+      answers,
+      score_percent: percent,
+      maturity_level: level,
+      maturity_label: levelLabel || null,
+      weakest_dimension: clean(r.weakest, 40) || null,
+      recommended_use_cases: useCases.map((u) => u.id),
+      consent_contact: p.consent_contact === true,
+    })
+    .select("id")
+    .single();
+
+  if (error || !row) return json({ error: "insert_failed" }, 500);
+
+  // 1. Courriel au prospect
+  const ucHtml = useCases
+    .map((u) => `<li style="margin-bottom:8px"><strong>${escapeHtml(u.title)}</strong><br>${escapeHtml(u.gain)}</li>`)
+    .join("");
+  const dimHtml = dimensions
+    .map((d) => `<tr><td style="padding:4px 12px 4px 0">${escapeHtml(d.label)}</td><td><strong>${d.percent} %</strong></td></tr>`)
+    .join("");
+  const prospectHtml = `
+<div style="font-family:Arial,sans-serif;color:#10213d;max-width:600px;line-height:1.5">
+  <p>Bonjour ${escapeHtml(fullName)},</p>
+  <p>Merci d'avoir réalisé le Diagnostic IA Flash pour <strong>${escapeHtml(organization)}</strong>. Voici votre synthèse.</p>
+  <p style="font-size:20px;margin:16px 0"><strong>Niveau ${level}/5 — ${escapeHtml(levelLabel)}</strong> (${percent} %)</p>
+  <table style="font-size:14px">${dimHtml}</table>
+  <h3 style="margin-top:20px">Vos 3 cas d'usage prioritaires</h3>
+  <ol>${ucHtml}</ol>
+  <h3>Première étape recommandée</h3>
+  <p><strong>${escapeHtml(firstStepTitle)}</strong><br>${escapeHtml(firstStepDetail)}</p>
+  <p>Pour aller plus loin, le Diagnostic Express analyse une direction de votre organisation et vous remet un plan d'action sur 90 jours.
+  Répondez simplement à ce courriel, écrivez à infos@transferai.ci ou sur WhatsApp au +225 07 98 83 13 26.</p>
+  <p>Ce diagnostic est un repère indicatif fondé sur vos réponses déclaratives ; il ne remplace pas un audit.</p>
+  <p>L'Équipe TransferAI<br><a href="${SITE_URL}">${SITE_URL.replace(/^https?:\/\//, "")}</a></p>
+</div>`;
+  const prospectText = [
+    `Bonjour ${fullName},`,
+    ``,
+    `Votre Diagnostic IA Flash pour ${organization} : niveau ${level}/5 — ${levelLabel} (${percent} %).`,
+    ...dimensions.map((d) => `- ${d.label} : ${d.percent} %`),
+    ``,
+    `Cas d'usage prioritaires :`,
+    ...useCases.map((u, i) => `${i + 1}. ${u.title} — ${u.gain}`),
+    ``,
+    `Première étape : ${firstStepTitle}. ${firstStepDetail}`,
+    ``,
+    `Pour aller plus loin, répondez à ce courriel, écrivez à infos@transferai.ci ou sur WhatsApp au +225 07 98 83 13 26.`,
+    ``,
+    `L'Équipe TransferAI`,
+  ].join("\n");
+  const prospectStatus = await sendEmail(email, `Votre Diagnostic IA Flash — niveau ${level}/5`, prospectHtml, prospectText);
+
+  // 2. Courriel à l'administrateur
+  const { data: settings } = await supabase
+    .from("admin_settings")
+    .select("admin_email, notification_enabled")
+    .limit(1)
+    .maybeSingle();
+  const adminEmail = (settings?.notification_enabled !== false && settings?.admin_email) || ADMIN_FALLBACK;
+  const adminText = [
+    `Nouveau Diagnostic IA Flash`,
+    ``,
+    `Nom : ${fullName}`,
+    `Organisation : ${organization}`,
+    `Fonction : ${clean(p.job_title, 120) || "—"}`,
+    `Email : ${email}`,
+    `Téléphone : ${clean(p.phone, 40) || "—"}`,
+    `Pays : ${clean(p.country, 80) || "—"} · Secteur : ${clean(p.sector, 80) || "—"} · Taille : ${clean(p.company_size, 40) || "—"}`,
+    `Accepte d'être recontacté : ${p.consent_contact === true ? "oui" : "non"}`,
+    ``,
+    `Score : ${percent} % — niveau ${level}/5 (${levelLabel})`,
+    ...dimensions.map((d) => `- ${d.label} : ${d.percent} %`),
+    `Point faible : ${clean(r.weakestLabel, 60) || clean(r.weakest, 40)}`,
+    `Cas d'usage proposés : ${useCases.map((u) => u.title).join(" ; ")}`,
+    ``,
+    `Identifiant : ${row.id}`,
+  ].join("\n");
+  const adminStatus = await sendEmail(
+    adminEmail,
+    `Diagnostic Flash — ${organization} (${level}/5)`,
+    `<pre style="font-family:Arial,sans-serif;white-space:pre-wrap">${escapeHtml(adminText)}</pre>`,
+    adminText,
+    email,
+  );
+
+  await supabase
+    .from("diagnostic_flash_submissions")
+    .update({ prospect_email_status: prospectStatus, admin_email_status: adminStatus })
+    .eq("id", row.id);
+
+  return json({ ok: true, id: row.id, prospect_email: prospectStatus });
+});

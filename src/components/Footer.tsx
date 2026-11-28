@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Mail, MapPin, MessageCircle } from "lucide-react";
 import logoTransferAI from "@/assets/logo-transferai-nettelecom.png";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { contactDetails, directLinks, socialLinks } from "@/lib/site-links";
+import { auditContacts, contactDetails, directLinks, socialLinks } from "@/lib/site-links";
 
 const Footer = () => {
   const { language, t } = useLanguage();
@@ -142,6 +142,28 @@ const Footer = () => {
                 <Mail size={16} className="mt-0.5 shrink-0 text-[hsl(20_92%_52%)]" />
                 {contactDetails.email}
               </a>
+              <a
+                href={auditContacts.whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-start gap-2.5 transition-colors hover:text-[hsl(20_92%_42%)]"
+              >
+                <MessageCircle size={16} className="mt-0.5 shrink-0 text-[hsl(20_92%_52%)]" />
+                <span className="flex flex-col">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">WhatsApp — Audit IA</span>
+                  <span>{auditContacts.whatsappDisplay}</span>
+                </span>
+              </a>
+              {auditContacts.emails.map((e) => (
+                <a
+                  key={e.address}
+                  href={e.href}
+                  className="flex items-start gap-2.5 transition-colors hover:text-[hsl(20_92%_42%)] hover:underline hover:underline-offset-4"
+                >
+                  <Mail size={16} className="mt-0.5 shrink-0 text-[hsl(20_92%_52%)]" />
+                  {e.address}
+                </a>
+              ))}
               <a
                 href={directLinks.map}
                 target="_blank"

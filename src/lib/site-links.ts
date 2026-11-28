@@ -78,6 +78,22 @@ export const appointmentBookings: Record<AppointmentSource, string> = {
   brochure: "https://calendly.com/contact-transferai/30min",
 };
 
+// Contacts dédiés à l'audit IA (pages /audit-ia-gratuit, /demande-audit-gratuit, /diagnostic-ia-flash)
+// et affichés aussi dans le pied de page. Ajoutés le 28/11/2026 à la demande de Marius.
+const auditWhatsappDigits = "2250798831326";
+const auditWhatsappMessage =
+  "Bonjour TransferAI, je souhaite échanger au sujet d'un audit IA pour mon organisation.";
+
+export const auditContacts = {
+  whatsappDisplay: "+225 07 98 83 13 26",
+  whatsappDigits: auditWhatsappDigits,
+  whatsappHref: `https://wa.me/${auditWhatsappDigits}?text=${encodeURIComponent(auditWhatsappMessage)}`,
+  emails: [
+    { address: "infos@transferai.ci", label: "Informations", href: "mailto:infos@transferai.ci?subject=Audit%20IA%20TransferAI" },
+    { address: "marketing@transferai.ci", label: "Marketing", href: "mailto:marketing@transferai.ci?subject=Audit%20IA%20TransferAI" },
+  ],
+};
+
 export const contactDetails = {
   email: "contact@transferai.ci",
   phoneDisplay: "+44 7595 715838",

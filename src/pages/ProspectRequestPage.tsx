@@ -10,6 +10,7 @@ import { resolveOutboundLanguage, sendProspectEmailNotifications } from "@/lib/p
 import { buildAbsoluteAppointmentUrl } from "@/lib/site-links";
 import { isSupabaseConfigured, supabase, supabaseUnavailableMessage } from "@/integrations/supabase/client";
 import { trackAnalyticsEvent } from "@/lib/analytics";
+import AuditContactBlock from "@/components/audit/AuditContactBlock";
 
 type ProspectAuditFormState = {
   fullName: string;
@@ -450,6 +451,7 @@ const ProspectRequestPage = () => {
                 <div className="rounded-[30px] border border-[hsl(30_52%_84%)] bg-[hsl(32_100%_98%)] p-6 shadow-[0_24px_70px_-56px_rgba(249,115,22,0.28)]">
                   <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">{copy.expertTitle}</p>
                   <p className="mt-3 text-sm leading-7 text-card-foreground">{copy.expertLead}</p>
+                  <AuditContactBlock isFr={language !== "en"} className="mt-6 border-t border-[hsl(30_52%_84%)] pt-5" />
                 </div>
               </div>
 

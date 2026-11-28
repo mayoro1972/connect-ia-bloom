@@ -8,6 +8,7 @@ import { useLanguage } from "@/i18n/LanguageContext";
 import { resolveActiveLanguage } from "@/i18n/resolveLanguage";
 import { auditDomainMessages, auditOfferContent } from "@/data/audit-offer-content";
 import { buildContactPath, directLinks } from "@/lib/site-links";
+import AuditContactBlock from "@/components/audit/AuditContactBlock";
 
 const whyIcons = [Target, Sparkles, ClipboardCheck];
 const processIcons = [FileSearch, Layers3, ClipboardCheck, ArrowRight];
@@ -37,6 +38,14 @@ const AuditIAPage = () => {
                   {isFr ? auditOfferContent.heroLead.fr : auditOfferContent.heroLead.en}
                 </p>
                 <div className="mt-8 flex flex-wrap gap-3">
+                  {isFr && (
+                    <Link
+                      to="/diagnostic-ia-flash"
+                      className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#10213d] transition-opacity hover:opacity-90"
+                    >
+                      Diagnostic Flash en 5 minutes <ArrowRight size={16} />
+                    </Link>
+                  )}
                   <a
                     href={directLinks.auditForm}
                     className="inline-flex items-center gap-2 rounded-full bg-orange-gradient px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90"
@@ -50,6 +59,7 @@ const AuditIAPage = () => {
                     {isFr ? "Parler à un expert" : "Speak with an expert"}
                   </Link>
                 </div>
+                <AuditContactBlock isFr={isFr} tone="dark" className="mt-8 max-w-2xl border-t border-white/15 pt-6" />
               </div>
 
               <div className="rounded-[28px] border border-white/10 bg-white/10 p-6 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.45)] backdrop-blur-sm">
@@ -197,6 +207,7 @@ const AuditIAPage = () => {
                     {isFr ? "Recevoir plus d'informations" : "Request more information"}
                   </Link>
                 </div>
+                <AuditContactBlock isFr={isFr} className="mx-auto mt-8 max-w-3xl border-t border-[hsl(30_55%_82%)] pt-6" />
               </div>
             </div>
           </section>

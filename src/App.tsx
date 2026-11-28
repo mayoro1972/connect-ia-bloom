@@ -23,6 +23,7 @@ const FormationDetail = lazy(() => import("./pages/FormationDetail"));
 const Certification = lazy(() => import("./pages/Certification"));
 const AIToolsMatrix = lazy(() => import("./pages/AIToolsMatrix"));
 const AuditIA = lazy(() => import("./pages/AuditIA"));
+const DiagnosticFlashPage = lazy(() => import("./pages/DiagnosticFlashPage"));
 const ProspectRequestPage = lazy(() => import("./pages/ProspectRequestPage"));
 const DemandeCataloguePage = lazy(() => import("./pages/DemandeCataloguePage"));
 const ParlerExpertPage = lazy(() => import("./pages/ParlerExpertPage"));
@@ -226,6 +227,7 @@ const AnimatedRoutes = () => {
           <Route path="/certification" element={<Certification />} />
           <Route path="/outils-ia" element={<AIToolsMatrix />} />
           <Route path="/audit-ia-gratuit" element={<AuditIA />} />
+          <Route path="/diagnostic-ia-flash" element={<DiagnosticFlashPage />} />
           <Route path="/demande-audit-gratuit" element={<ProspectRequestPage />} />
           <Route path="/acces-formulaire-audit" element={<ProspectAuditLoginPage />} />
           <Route path="/questionnaire-audit" element={<ProspectAuditFormPage />} />
