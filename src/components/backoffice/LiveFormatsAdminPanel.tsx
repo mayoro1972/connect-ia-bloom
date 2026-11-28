@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, RefreshCw, Sparkles, Globe, Calendar, CheckCircle2, X, Archive } from "lucide-react";
+import { Loader2, RefreshCw, Calendar, CalendarRange, CheckCircle2, X, Archive } from "lucide-react";
 import type { LiveFormatProposal } from "@/hooks/useLiveFormatProposals";
 import AddCalendarEventForm from "@/components/backoffice/AddCalendarEventForm";
 import { callLiveFormatsAdmin } from "@/lib/live-formats-admin";
@@ -86,31 +86,26 @@ const LiveFormatsAdminPanel = ({ adminToken }: { adminToken: string }) => {
     }
   };
 
-  const runScrape = async () => {
-    setBusy("scrape");
+  // Lance à la demande la préparation du programme du trimestre suivant (la même que celle
+  // déclenchée automatiquement le 15 mars, juin, septembre et décembre). Sans effet si ce
+  // trimestre est déjà préparé : aucun doublon, aucun second e-mail.
+  const runPrepareQuarter = async () => {
+    setBusy("prepare");
     setError(null);
-    setInfo("Scraping Firecrawl en cours… (peut prendre 1 min)");
+    setInfo("Préparation du programme du trimestre suivant…");
     try {
-      const r = await triggerFn("live-formats-scrape");
-      setInfo(`✅ Scraping terminé : ${r.signals_stored ?? 0} signaux collectés`);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur scraping");
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const runGenerate = async () => {
-    setBusy("generate");
-    setError(null);
-    setInfo("Génération IA en cours… (1 à 2 min, ne fermez pas la page)");
-    try {
-      const r = await triggerFn("live-formats-generate");
-      setInfo(`✅ ${r.proposals_stored ?? 0} propositions créées en brouillon`);
-      setFilter("draft");
+      const r = await triggerFn("quarterly-program-drafter");
+      if (r.skipped) {
+        setInfo(`ℹ️ Le programme de ce trimestre est déjà préparé (${r.cycle_start_date}). Retrouvez-le dans « À valider » ou « Publiés ».`);
+      } else if (r.ok) {
+        setInfo(`✅ Programme ${r.label} préparé : ${r.created} événements à valider. Un récapitulatif a été envoyé à infos@transferai.ci.`);
+        setFilter("draft");
+      } else {
+        throw new Error(r.error || "Préparation impossible");
+      }
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur génération");
+      setError(e instanceof Error ? e.message : "Erreur de préparation");
     } finally {
       setBusy(null);
     }
@@ -127,13 +122,9 @@ const LiveFormatsAdminPanel = ({ adminToken }: { adminToken: string }) => {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button onClick={runScrape} disabled={!!busy} variant="outline" size="sm">
-            {busy === "scrape" ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Globe className="mr-2 size-4" />}
-            Scraper maintenant
-          </Button>
-          <Button onClick={runGenerate} disabled={!!busy} size="sm">
-            {busy === "generate" ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Sparkles className="mr-2 size-4" />}
-            Générer 5 propositions
+          <Button onClick={runPrepareQuarter} disabled={!!busy} size="sm">
+            {busy === "prepare" ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CalendarRange className="mr-2 size-4" />}
+            Préparer le trimestre suivant
           </Button>
           <Button onClick={load} variant="ghost" size="sm" disabled={loading}>
             <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />
