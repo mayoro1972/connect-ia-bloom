@@ -19,6 +19,7 @@ import {
 import { jsPDF } from "npm:jspdf@2";
 import { corsHeaders, json } from "../_shared/editorial.ts";
 import { resolveDomainCatalogueAsset } from "../_shared/domain-catalogues.ts";
+import { isAdminToken } from "../_shared/admin-token.ts";
 
 type RenderStoragePayload = {
   bucket?: string;
@@ -1051,7 +1052,7 @@ const uploadArtifact = async (
 
 const requireAuthorizedRequest = (request: Request) => {
   const adminToken = request.headers.get("x-admin-token") ?? "";
-  if (CONTENT_ADMIN_TOKEN.length > 0 && adminToken === CONTENT_ADMIN_TOKEN) {
+  if (isAdminToken(adminToken)) {
     return true;
   }
 

@@ -7,12 +7,13 @@ import {
   json,
 } from "../_shared/editorial.ts";
 import { renderNewsletterHtml } from "../_shared/newsletter.ts";
+import { isAdminToken } from "../_shared/admin-token.ts";
 
 const adminToken = Deno.env.get("CONTENT_ADMIN_TOKEN") ?? "";
 
 const requireAdmin = (request: Request) => {
   const token = request.headers.get("x-admin-token") ?? "";
-  return adminToken.length > 0 && token === adminToken;
+  return isAdminToken(token);
 };
 
 const asString = (value: unknown, fallback = "") => (typeof value === "string" ? value.trim() : fallback);

@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import PptxGenJS from "npm:pptxgenjs";
 import { corsHeaders, json } from "../_shared/editorial.ts";
 import { estCleServeur, getSupabaseSecretKey } from "../_shared/supabase-secret.ts";
+import { isAdminToken } from "../_shared/admin-token.ts";
 
 type RenderStoragePayload = {
   bucket?: string;
@@ -312,7 +313,7 @@ const uploadArtifact = async (
 
 const requireAuthorizedRequest = (request: Request) => {
   const adminToken = request.headers.get("x-admin-token") ?? "";
-  if (CONTENT_ADMIN_TOKEN.length > 0 && adminToken === CONTENT_ADMIN_TOKEN) {
+  if (isAdminToken(adminToken)) {
     return true;
   }
 

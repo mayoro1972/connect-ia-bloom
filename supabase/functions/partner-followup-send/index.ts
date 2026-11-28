@@ -1,5 +1,6 @@
 import { corsHeaders, editorialClient, json } from "../_shared/editorial.ts";
 import { getEmailGreeting, replaceLeadingGreeting } from "../_shared/email-greetings.ts";
+import { isAdminToken } from "../_shared/admin-token.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const MAIL_FROM = Deno.env.get("MAIL_FROM") ?? "TransferAI Africa <contact@transferai.ci>";
@@ -7,7 +8,7 @@ const adminToken = Deno.env.get("CONTENT_ADMIN_TOKEN") ?? "";
 
 const requireAdmin = (request: Request) => {
   const token = request.headers.get("x-admin-token") ?? "";
-  return adminToken.length > 0 && token === adminToken;
+  return isAdminToken(token);
 };
 
 const asString = (value: unknown, fallback = "") => (typeof value === "string" ? value.trim() : fallback);

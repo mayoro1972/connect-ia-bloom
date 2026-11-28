@@ -1,6 +1,7 @@
 // Back-office: list/update/approve/publish/archive live format proposals
 // Auth: x-admin-token header (réutilise le pattern existant du back-office)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { isAdminToken } from "../_shared/admin-token.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -16,14 +17,10 @@ Deno.serve(async (req) => {
   try {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    // Même clé admin que le reste du back-office (CONTENT_ADMIN_TOKEN). Avant le 28/11/2026,
-    // BACKOFFICE_ADMIN_TOKEN n'était pas configuré et la fonction acceptait tout le monde.
-    const ADMIN_TOKEN = Deno.env.get("BACKOFFICE_ADMIN_TOKEN") || Deno.env.get("CONTENT_ADMIN_TOKEN") || "";
-
     if (!SUPABASE_URL || !SERVICE_ROLE) throw new Error("Supabase env missing");
 
     const provided = req.headers.get("x-admin-token") ?? "";
-    if (!ADMIN_TOKEN || provided !== ADMIN_TOKEN) {
+    if (!isAdminToken(provided)) {
       return new Response(JSON.stringify({ success: false, error: "unauthorized" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

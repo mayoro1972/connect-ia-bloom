@@ -1,5 +1,6 @@
 import { corsHeaders, editorialClient, json } from "../_shared/editorial.ts";
 import { formatIssueDate } from "../_shared/newsletter.ts";
+import { isAdminToken } from "../_shared/admin-token.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -25,7 +26,7 @@ const requireScheduler = (request: Request) => {
 
 const requireAdmin = (request: Request) => {
   const token = request.headers.get("x-admin-token") ?? "";
-  return CONTENT_ADMIN_TOKEN.length > 0 && token === CONTENT_ADMIN_TOKEN;
+  return isAdminToken(token);
 };
 
 const todayIsoDate = () => new Date().toISOString().slice(0, 10);

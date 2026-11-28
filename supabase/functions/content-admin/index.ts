@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isAdminToken } from "../_shared/admin-token.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -28,7 +29,7 @@ const json = (status: number, body: Record<string, unknown>) =>
 
 const requireAdmin = (request: Request) => {
   const token = request.headers.get("x-admin-token") ?? "";
-  return adminToken.length > 0 && token === adminToken;
+  return isAdminToken(token);
 };
 
 const asString = (value: unknown, fallback = "") => (typeof value === "string" ? value.trim() : fallback);

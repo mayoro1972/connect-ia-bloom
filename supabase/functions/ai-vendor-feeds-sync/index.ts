@@ -5,6 +5,7 @@
 // Falls back to Firecrawl scraping when an RSS feed is unreachable.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isAdminToken } from "../_shared/admin-token.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -429,7 +430,7 @@ Deno.serve(async (req) => {
   // Allow either admin token (manual trigger) or Bearer service-role (cron)
   const adminHeader = req.headers.get("x-admin-token") ?? "";
   const authHeader = req.headers.get("authorization") ?? "";
-  const isAdmin = adminToken.length > 0 && adminHeader === adminToken;
+  const isAdmin = isAdminToken(adminHeader);
   const isCron = authHeader === `Bearer ${serviceRoleKey}` ||
     authHeader === `Bearer ${Deno.env.get("SUPABASE_ANON_KEY") ?? ""}`;
   if (!isAdmin && !isCron) {

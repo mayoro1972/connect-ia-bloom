@@ -2,6 +2,7 @@ import { corsHeaders, editorialClient, json } from "../_shared/editorial.ts";
 import { domainsIntersect, normalizeDomains, renderNewsletterHtml, type NewsletterIssueRecord } from "../_shared/newsletter.ts";
 import { renderReviewBanner } from "../_shared/review-links.ts";
 import { unsubscribeHeaders, unsubscribePageUrl, withUnsubscribeLink } from "../_shared/unsubscribe.ts";
+import { isAdminToken } from "../_shared/admin-token.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const MAIL_FROM = Deno.env.get("MAIL_FROM") ?? "TransferAI Africa <newsletter@transferai.ci>";
@@ -9,7 +10,7 @@ const adminToken = Deno.env.get("CONTENT_ADMIN_TOKEN") ?? "";
 
 const requireAdmin = (request: Request) => {
   const token = request.headers.get("x-admin-token") ?? "";
-  return adminToken.length > 0 && token === adminToken;
+  return isAdminToken(token);
 };
 
 const asString = (value: unknown, fallback = "") => (typeof value === "string" ? value.trim() : fallback);
