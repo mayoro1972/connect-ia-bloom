@@ -194,6 +194,8 @@ export type FlashUseCase = {
   gain: string;
   challenges: FlashChallenge[];
   sectors: (typeof flashSectors)[number][];
+  /** Cas propre à un secteur : jamais proposé aux autres (ex. agence immobilière à une boutique). */
+  sectorOnly?: boolean;
 };
 
 // Uniquement des cas « Actif en production » du catalogue 199 — démontrables en direct.
@@ -295,6 +297,7 @@ export const flashUseCases: FlashUseCase[] = [
     gain: "Un parcours patient continu et tracé, même à distance.",
     challenges: ["sante"],
     sectors: ["Santé"],
+    sectorOnly: true,
   },
   {
     id: "veille",
@@ -340,6 +343,7 @@ export const flashUseCases: FlashUseCase[] = [
     gain: "Les négociateurs passent leur temps sur les visites, pas sur la saisie.",
     challenges: ["commercial", "relation-client"],
     sectors: ["Immobilier"],
+    sectorOnly: true,
   },
 ];
 
@@ -411,7 +415,9 @@ export function computeFlashResult(answers: Record<string, number>, profile: Fla
     (a, b) => a.percent - b.percent || priority.indexOf(a.id) - priority.indexOf(b.id),
   )[0].id;
 
-  const scored = flashUseCases.map((uc, order) => {
+  const scored = flashUseCases
+    .filter((uc) => !uc.sectorOnly || uc.sectors.includes(profile.sector as FlashUseCase["sectors"][number]))
+    .map((uc, order) => {
     const challengeHits = uc.challenges.filter((c) => profile.challenges.includes(c)).length;
     const sectorHit = profile.sector && uc.sectors.includes(profile.sector as FlashUseCase["sectors"][number]) ? 1 : 0;
     return { uc, score: challengeHits * 3 + sectorHit * 2, order };
