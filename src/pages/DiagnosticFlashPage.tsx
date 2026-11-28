@@ -352,8 +352,11 @@ const DiagnosticFlashPage = () => {
                       checked={contact.consent_contact}
                       onChange={(e) => setContact((c) => ({ ...c, consent_contact: e.target.checked }))}
                     />
-                    J'accepte d'être recontacté par TransferAI au sujet de ce diagnostic. Mes données ne sont ni revendues
-                    ni transmises à un tiers (<Link to="/confidentialite" className="underline">politique de confidentialité</Link>).
+                    {/* Texte regroupé dans un seul élément : sans lui, le lien devenait une colonne flex à part. */}
+                    <span>
+                      J'accepte d'être recontacté par TransferAI au sujet de ce diagnostic. Mes données ne sont ni revendues
+                      ni transmises à un tiers (<Link to="/confidentialite" className="underline">politique de confidentialité</Link>).
+                    </span>
                   </label>
                   {contactError && <p className="mt-4 text-sm font-semibold text-rose-600">{contactError}</p>}
                   <div className="mt-7 flex items-center justify-between">
