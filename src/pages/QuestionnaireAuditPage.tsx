@@ -237,7 +237,7 @@ const QuestionnaireAuditPage = () => {
                     <Clock size={13} />
                     Temps estimé
                   </div>
-                  <p className="mt-2 text-lg font-bold">25 à 30 minutes</p>
+                  <p className="mt-2 text-lg font-bold">10 à 15 minutes</p>
                   <p className="mt-1 text-xs leading-5 text-slate-400">
                     Le bon format pour capter votre contexte métier, le ROI attendu et les contraintes réelles.
                   </p>

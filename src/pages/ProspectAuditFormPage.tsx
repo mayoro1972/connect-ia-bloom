@@ -591,7 +591,9 @@ const ProspectAuditFormPage = () => {
                 {scenarioProfile.badge}
               </div>
               <h1 className="mt-5 font-heading text-4xl font-bold leading-tight md:text-5xl">
-                {activeLanguage === "en" ? "Your dynamic audit questionnaire" : "Votre questionnaire d'audit dynamique"}
+                {activeLanguage === "en"
+                  ? "Preparation questionnaire — step 2 of your free AI audit"
+                  : "Questionnaire de préparation — étape 2 de votre audit IA gratuit"}
               </h1>
               <p className="mt-5 max-w-3xl text-sm leading-7 text-white/82 md:text-base">{scenarioProfile.lead}</p>
 
@@ -610,7 +612,7 @@ const ProspectAuditFormPage = () => {
                     </span>
                   </div>
                   <p className="mt-3 text-lg font-semibold text-white">
-                    {activeLanguage === "en" ? "25 to 30 minutes" : "25 à 30 minutes"}
+                    {activeLanguage === "en" ? "10 to 15 minutes" : "10 à 15 minutes"}
                   </p>
                   <p className="mt-2 text-sm leading-6 text-white/75">
                     {activeLanguage === "en"
