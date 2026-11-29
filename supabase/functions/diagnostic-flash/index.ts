@@ -16,7 +16,13 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Garde-fou anti-abus : un formulaire public qui envoie un courriel peut servir à spammer une adresse.
 const MAX_PER_EMAIL_PER_DAY = 3;
 const SITE_URL = Deno.env.get("SITE_URL")?.trim() || "https://www.transferai.ci";
-const ADMIN_FALLBACK = Deno.env.get("DIAGNOSTIC_FLASH_ADMIN_EMAIL")?.trim() || "contact@transferai.ci";
+// Le suivi des prospects se fait depuis marketing@ (décision du 29/11/2026).
+const FOLLOWUP_EMAIL = Deno.env.get("DIAGNOSTIC_FLASH_ADMIN_EMAIL")?.trim() || "marketing@transferai.ci";
+const CALENDLY_URL = "https://calendly.com/contact-transferai/30min";
+const WHATSAPP = "+225 07 98 83 13 26";
+
+const slug = (s: string) =>
+  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -143,6 +149,69 @@ Deno.serve(async (req) => {
 
   if (error || !row) return json({ error: "insert_failed" }, 500);
 
+  // Entrée dans le CRM (prospect_targets), seulement avec l'accord du prospect.
+  const jobTitle = clean(p.job_title, 120);
+  const phone = clean(p.phone, 40);
+  const sector = clean(p.sector, 80);
+  const country = clean(p.country, 80);
+  const flashNote =
+    `[${new Date().toISOString().slice(0, 10)}] Diagnostic IA Flash : ${percent} % — niveau ${level}/5` +
+    (levelLabel ? ` (${levelLabel})` : "") +
+    (useCases.length ? ` ; cas d'usage : ${useCases.map((u) => u.title).join(" ; ")}` : "") +
+    ` ; réf. ${row.id}`;
+  let crmStatus = "skipped_no_consent";
+  if (p.consent_contact === true) {
+    try {
+      const { data: existing } = await supabase
+        .from("prospect_targets")
+        .select("prospect_id, notes_internal")
+        .ilike("target_email", email)
+        .limit(1)
+        .maybeSingle();
+      if (existing?.prospect_id) {
+        const notes = [existing.notes_internal, flashNote].filter(Boolean).join("\n");
+        const { error: upErr } = await supabase
+          .from("prospect_targets")
+          .update({ notes_internal: notes, last_response_status: "diagnostic_flash_done" })
+          .eq("prospect_id", existing.prospect_id);
+        crmStatus = upErr ? "update_failed" : `updated:${existing.prospect_id}`;
+      } else {
+        const prospectId = `flash-${slug(email)}`;
+        const { error: insErr } = await supabase.from("prospect_targets").insert({
+          prospect_id: prospectId,
+          organization_name: organization,
+          decision_maker_name: fullName,
+          target_email: email,
+          country: country || "Côte d'Ivoire",
+          sector_guess: sector || null,
+          organization_type: "Entreprise",
+          status: "flash_lead",
+          paused: false,
+          do_not_contact: false,
+          outreach_attempt_count: 0,
+          source_backend: "diagnostic_flash",
+          source_label: "Diagnostic IA Flash (site)",
+          lead_origin: "diagnostic_flash",
+          campaign_type: "diagnostic_flash",
+          raw_source_id: row.id,
+          last_response_status: "diagnostic_flash_done",
+          notes_internal: flashNote,
+          source_payload: {
+            job_title: jobTitle || null,
+            phone: phone || null,
+            company_size: clean(p.company_size, 40) || null,
+            score_percent: percent,
+            maturity_level: level,
+            recommended_use_cases: useCases.map((u) => u.id),
+          },
+        });
+        crmStatus = insErr ? "insert_failed" : `created:${prospectId}`;
+      }
+    } catch {
+      crmStatus = "error";
+    }
+  }
+
   // 1. Courriel au prospect
   const ucHtml = useCases
     .map((u) => `<li style="margin-bottom:8px"><strong>${escapeHtml(u.title)}</strong><br>${escapeHtml(u.gain)}</li>`)
@@ -160,8 +229,10 @@ Deno.serve(async (req) => {
   <ol>${ucHtml}</ol>
   <h3>Première étape recommandée</h3>
   <p><strong>${escapeHtml(firstStepTitle)}</strong><br>${escapeHtml(firstStepDetail)}</p>
-  <p>Pour aller plus loin, le Diagnostic Express analyse une direction de votre organisation et vous remet un plan d'action sur 90 jours.
-  Répondez simplement à ce courriel, écrivez à infos@transferai.ci ou sur WhatsApp au +225 07 98 83 13 26.</p>
+  <p>Vous venez de réaliser l'étape 1 de votre <strong>audit IA gratuit</strong>.
+  Étape suivante : un <strong>Entretien-conseil de 30 minutes</strong> avec l'un de nos experts, pour approfondir ces pistes et définir les premières actions :
+  <a href="${CALENDLY_URL}">choisir un créneau</a>.</p>
+  <p>Vous pouvez aussi répondre à ce courriel, écrire à marketing@transferai.ci ou nous joindre sur WhatsApp au ${WHATSAPP}.</p>
   <p>Ce diagnostic est un repère indicatif fondé sur vos réponses déclaratives ; il ne remplace pas un audit.</p>
   <p>L'Équipe TransferAI<br><a href="${SITE_URL}">${SITE_URL.replace(/^https?:\/\//, "")}</a></p>
 </div>`;
@@ -176,21 +247,37 @@ Deno.serve(async (req) => {
     ``,
     `Première étape : ${firstStepTitle}. ${firstStepDetail}`,
     ``,
-    `Pour aller plus loin, répondez à ce courriel, écrivez à infos@transferai.ci ou sur WhatsApp au +225 07 98 83 13 26.`,
+    `Vous venez de réaliser l'étape 1 de votre audit IA gratuit.`,
+    `Étape suivante : un Entretien-conseil de 30 minutes avec l'un de nos experts : ${CALENDLY_URL}`,
+    `Vous pouvez aussi répondre à ce courriel, écrire à marketing@transferai.ci ou nous joindre sur WhatsApp au ${WHATSAPP}.`,
     ``,
     `L'Équipe TransferAI`,
   ].join("\n");
-  const prospectStatus = await sendEmail(email, `Votre Diagnostic IA Flash — niveau ${level}/5`, prospectHtml, prospectText);
+  const prospectStatus = await sendEmail(
+    email,
+    `Votre Diagnostic IA Flash — niveau ${level}/5`,
+    prospectHtml,
+    prospectText,
+    "marketing@transferai.ci",
+  );
 
-  // 2. Courriel à l'administrateur
-  const { data: settings } = await supabase
-    .from("admin_settings")
-    .select("admin_email, notification_enabled")
-    .limit(1)
-    .maybeSingle();
-  const adminEmail = (settings?.notification_enabled !== false && settings?.admin_email) || ADMIN_FALLBACK;
+  // 2. Courriel de suivi à marketing@ (l'assistante de direction gère le suivi des prospects)
+  const adminEmail = FOLLOWUP_EMAIL;
+  const crmLine =
+    crmStatus.startsWith("created:")
+      ? `CRM : nouvelle fiche « lead Flash » créée (${crmStatus.slice(8)})`
+      : crmStatus.startsWith("updated:")
+        ? `CRM : prospect déjà connu (${crmStatus.slice(8)}), note ajoutée`
+        : crmStatus === "skipped_no_consent"
+          ? `CRM : non ajouté (le prospect n'a pas accepté d'être recontacté)`
+          : `CRM : ÉCHEC de l'enregistrement (${crmStatus}) — à saisir à la main`;
   const adminText = [
     `Nouveau Diagnostic IA Flash`,
+    ``,
+    p.consent_contact === true
+      ? `Prochaine étape : proposer l'Entretien-conseil de 30 minutes (${CALENDLY_URL}). Répondre à ce courriel écrit directement au prospect.`
+      : `Le prospect n'a pas accepté d'être recontacté : ne pas le relancer.`,
+    crmLine,
     ``,
     `Nom : ${fullName}`,
     `Organisation : ${organization}`,
