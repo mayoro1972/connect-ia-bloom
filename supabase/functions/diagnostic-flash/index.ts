@@ -23,12 +23,14 @@ const CALENDLY_URL = "https://calendly.com/contact-transferai/30min";
 // Partenaires qui diffusent le diagnostic sous leur contrôle (lien ?partenaire=<code>), décision du 30/11/2026 pour SATI.
 // Le partenaire reçoit les résultats ; TransferAI ne contacte pas le prospect et ne le verse pas dans son CRM.
 // La liste vit ICI, côté serveur : le navigateur n'envoie qu'un code, jamais une adresse de destination.
-type Partner = { code: string; name: string; notify: string[]; replyTo: string; signature: string };
+type Partner = { code: string; name: string; notify: string[]; bcc: string[]; replyTo: string; signature: string };
 const PARTNERS: Record<string, Partner> = {
   sati: {
     code: "sati",
     name: "SATI SARL",
     notify: ["ahui.sika@sati.ci", "alexandra.ekissi@sati.ci"],
+    // Copie cachée à Marius (demande du 30/11/2026) : il suit chaque diagnostic sans attendre la remontée de SATI.
+    bcc: ["marius.ayoro@transferai.ci"],
     replyTo: "ahui.sika@sati.ci",
     signature: "L'équipe SATI, avec TransferAI Africa",
   },
@@ -75,7 +77,7 @@ type Payload = {
   };
 };
 
-async function sendEmail(to: string | string[], subject: string, html: string, text: string, replyTo?: string, cc?: string[]) {
+async function sendEmail(to: string | string[], subject: string, html: string, text: string, replyTo?: string, cc?: string[], bcc?: string[]) {
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key) return "skipped_no_key";
   const from = Deno.env.get("MAIL_FROM") || Deno.env.get("FROM_EMAIL") || "TransferAI Africa <contact@transferai.ci>";
@@ -83,7 +85,7 @@ async function sendEmail(to: string | string[], subject: string, html: string, t
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: Array.isArray(to) ? to : [to], cc: cc?.length ? cc : undefined, subject, html, text, reply_to: replyTo }),
+      body: JSON.stringify({ from, to: Array.isArray(to) ? to : [to], cc: cc?.length ? cc : undefined, bcc: bcc?.length ? bcc : undefined, subject, html, text, reply_to: replyTo }),
     });
     return res.ok ? "sent" : `error_${res.status}`;
   } catch {
@@ -290,6 +292,8 @@ Deno.serve(async (req) => {
     prospectHtml,
     prospectText,
     partner ? partner.replyTo : "marketing@transferai.ci",
+    undefined,
+    partner?.bcc,
   );
 
   // 2. Courriel de suivi à marketing@ (l'assistante de direction gère le suivi des prospects)
@@ -341,6 +345,7 @@ Deno.serve(async (req) => {
     adminText,
     email,
     adminCc,
+    partner?.bcc,
   );
 
   await supabase
