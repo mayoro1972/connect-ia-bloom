@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CheckCircle2, Download, Lock, MessageCircle, RotateCcw, Sparkles, Timer } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -18,6 +18,7 @@ import {
   type FlashProfile,
 } from "@/data/diagnosticFlash";
 import { SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
+import { getFlashPartner } from "@/data/flashPartners";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim() || "https://wlhznciwuofueffyoflo.supabase.co";
 const supabaseKey =
@@ -41,6 +42,9 @@ const inputClass =
   "w-full rounded-xl border border-border bg-white px-4 py-3 text-sm text-card-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
 
 const DiagnosticFlashPage = () => {
+  // Lien partenaire (?partenaire=sati) : le partenaire diffuse, reçoit les résultats et assure la suite.
+  const [searchParams] = useSearchParams();
+  const partner = getFlashPartner(searchParams.get("partenaire"));
   const [stage, setStage] = useState<Stage>("profile");
   const [profile, setProfile] = useState<FlashProfile>({ sector: "", size: "", challenges: [] });
   const [active, setActive] = useState(0);
@@ -98,7 +102,7 @@ const DiagnosticFlashPage = () => {
     }
     setContactError("");
     setSending(true);
-    trackAnalyticsEvent("diagnostic_flash_complete", { level: result.level, sector: profile.sector });
+    trackAnalyticsEvent("diagnostic_flash_complete", { level: result.level, sector: profile.sector, partner: partner?.code ?? "" });
 
     try {
       const controller = new AbortController();
@@ -112,6 +116,7 @@ const DiagnosticFlashPage = () => {
         },
         body: JSON.stringify({
           ...contact,
+          partner: partner?.code ?? null,
           sector: profile.sector,
           company_size: profile.size,
           challenges: profile.challenges,
@@ -163,6 +168,11 @@ const DiagnosticFlashPage = () => {
                 <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-orange-300">
                   <Sparkles size={14} /> Diagnostic IA Flash — gratuit
                 </p>
+                {partner && (
+                  <p className="mt-4 text-sm font-semibold text-white/90">
+                    Proposé par {partner.name}, en partenariat avec TransferAI Africa
+                  </p>
+                )}
                 <h1 className="mt-5 font-heading text-3xl font-bold leading-tight md:text-5xl">
                   Où en est votre organisation avec l'intelligence artificielle ?
                 </h1>
@@ -354,7 +364,7 @@ const DiagnosticFlashPage = () => {
                     />
                     {/* Texte regroupé dans un seul élément : sans lui, le lien devenait une colonne flex à part. */}
                     <span>
-                      J'accepte d'être recontacté par TransferAI au sujet de ce diagnostic. Mes données ne sont ni revendues
+                      J'accepte d'être recontacté par {partner ? `${partner.name}, avec l'appui de TransferAI Africa,` : "TransferAI"} au sujet de ce diagnostic. Mes données ne sont ni revendues
                       ni transmises à un tiers (<Link to="/confidentialite" className="underline">politique de confidentialité</Link>).
                     </span>
                   </label>
@@ -463,6 +473,25 @@ const DiagnosticFlashPage = () => {
                     <p className="mt-2 text-sm leading-7 text-card-foreground/80">{result.firstStep.detail}</p>
                   </section>
 
+                  {partner ? (
+                  <section className="mt-10 break-inside-avoid rounded-2xl border border-border p-6">
+                    <h2 className="font-heading text-xl font-bold text-card-foreground">La suite, avec {partner.shortName}</h2>
+                    <p className="mt-2 text-sm leading-7 text-card-foreground/80">
+                      Vous venez de réaliser l'étape 1 de votre audit IA gratuit. {partner.name} reçoit votre diagnostic et
+                      vous recontacte pour les deux étapes suivantes : le questionnaire de préparation, puis un
+                      entretien-conseil de 30 minutes.
+                    </p>
+                    <div className="mt-6 flex flex-wrap gap-3 print:hidden">
+                      <button
+                        type="button"
+                        onClick={restart}
+                        className="inline-flex items-center gap-2 px-2 py-3 text-sm text-muted-foreground transition hover:text-card-foreground"
+                      >
+                        <RotateCcw size={14} /> Refaire le diagnostic
+                      </button>
+                    </div>
+                  </section>
+                  ) : (
                   <section className="mt-10 break-inside-avoid">
                     <h2 className="font-heading text-xl font-bold text-card-foreground">Aller plus loin</h2>
                     <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -506,6 +535,7 @@ const DiagnosticFlashPage = () => {
                     <AuditContactBlock className="mt-8 border-t border-border pt-6" />
                     <p className="mt-4 hidden text-sm text-card-foreground print:block">www.transferai.ci</p>
                   </section>
+                  )}
 
                   <p className="mt-10 border-t border-border pt-5 text-xs leading-5 text-muted-foreground">
                     Repère indicatif fondé sur vos réponses déclaratives, calculé par des règles fixes : aucune réponse n'est

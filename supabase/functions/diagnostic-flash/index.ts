@@ -19,6 +19,24 @@ const SITE_URL = Deno.env.get("SITE_URL")?.trim() || "https://www.transferai.ci"
 // Le suivi des prospects se fait depuis marketing@ (décision du 29/11/2026).
 const FOLLOWUP_EMAIL = Deno.env.get("DIAGNOSTIC_FLASH_ADMIN_EMAIL")?.trim() || "marketing@transferai.ci";
 const CALENDLY_URL = "https://calendly.com/contact-transferai/30min";
+
+// Partenaires qui diffusent le diagnostic sous leur contrôle (lien ?partenaire=<code>), décision du 30/11/2026 pour SATI.
+// Le partenaire reçoit les résultats ; TransferAI ne contacte pas le prospect et ne le verse pas dans son CRM.
+// La liste vit ICI, côté serveur : le navigateur n'envoie qu'un code, jamais une adresse de destination.
+type Partner = { code: string; name: string; notify: string[]; replyTo: string; signature: string };
+const PARTNERS: Record<string, Partner> = {
+  sati: {
+    code: "sati",
+    name: "SATI SARL",
+    notify: ["ahui.sika@sati.ci", "alexandra.ekissi@sati.ci"],
+    replyTo: "ahui.sika@sati.ci",
+    signature: "L'équipe SATI, avec TransferAI Africa",
+  },
+};
+const getPartner = (raw: unknown): Partner | null => {
+  const code = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  return Object.prototype.hasOwnProperty.call(PARTNERS, code) ? PARTNERS[code] : null;
+};
 const WHATSAPP = "+225 07 98 83 13 26";
 
 const slug = (s: string) =>
@@ -33,6 +51,7 @@ const escapeHtml = (s: string) =>
 
 type UseCase = { id: string; title: string; gain: string };
 type Payload = {
+  partner?: string | null;
   full_name?: string;
   email?: string;
   organization?: string;
@@ -56,7 +75,7 @@ type Payload = {
   };
 };
 
-async function sendEmail(to: string, subject: string, html: string, text: string, replyTo?: string) {
+async function sendEmail(to: string | string[], subject: string, html: string, text: string, replyTo?: string, cc?: string[]) {
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key) return "skipped_no_key";
   const from = Deno.env.get("MAIL_FROM") || Deno.env.get("FROM_EMAIL") || "TransferAI Africa <contact@transferai.ci>";
@@ -64,7 +83,7 @@ async function sendEmail(to: string, subject: string, html: string, text: string
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: [to], subject, html, text, reply_to: replyTo }),
+      body: JSON.stringify({ from, to: Array.isArray(to) ? to : [to], cc: cc?.length ? cc : undefined, subject, html, text, reply_to: replyTo }),
     });
     return res.ok ? "sent" : `error_${res.status}`;
   } catch {
@@ -90,6 +109,7 @@ Deno.serve(async (req) => {
     return json({ error: "missing_or_invalid_fields" }, 400);
   }
 
+  const partner = getPartner(p.partner);
   const r = p.result ?? {};
   const percent = Math.max(0, Math.min(100, Math.round(Number(r.percent) || 0)));
   const level = Math.max(1, Math.min(5, Math.round(Number(r.level) || 1)));
@@ -143,6 +163,7 @@ Deno.serve(async (req) => {
       weakest_dimension: clean(r.weakest, 40) || null,
       recommended_use_cases: useCases.map((u) => u.id),
       consent_contact: p.consent_contact === true,
+      partner_code: partner?.code ?? null,
     })
     .select("id")
     .single();
@@ -159,8 +180,8 @@ Deno.serve(async (req) => {
     (levelLabel ? ` (${levelLabel})` : "") +
     (useCases.length ? ` ; cas d'usage : ${useCases.map((u) => u.title).join(" ; ")}` : "") +
     ` ; réf. ${row.id}`;
-  let crmStatus = "skipped_no_consent";
-  if (p.consent_contact === true) {
+  let crmStatus = partner ? `skipped_partner:${partner.code}` : "skipped_no_consent";
+  if (!partner && p.consent_contact === true) {
     try {
       const { data: existing } = await supabase
         .from("prospect_targets")
@@ -229,12 +250,15 @@ Deno.serve(async (req) => {
   <ol>${ucHtml}</ol>
   <h3>Première étape recommandée</h3>
   <p><strong>${escapeHtml(firstStepTitle)}</strong><br>${escapeHtml(firstStepDetail)}</p>
-  <p>Vous venez de réaliser l'étape 1 de votre <strong>audit IA gratuit</strong>.
+  ${partner
+    ? `<p>Vous venez de réaliser l'étape 1 de votre <strong>audit IA gratuit</strong>. ${escapeHtml(partner.name)} a reçu votre diagnostic et vous recontacte pour la suite : le questionnaire de préparation, puis un <strong>Entretien-conseil de 30 minutes</strong>.</p>
+  <p>Pour toute question, répondez simplement à ce courriel.</p>`
+    : `<p>Vous venez de réaliser l'étape 1 de votre <strong>audit IA gratuit</strong>.
   Étape suivante : un <strong>Entretien-conseil de 30 minutes</strong> avec l'un de nos experts, pour approfondir ces pistes et définir les premières actions :
   <a href="${CALENDLY_URL}">choisir un créneau</a>.</p>
-  <p>Vous pouvez aussi répondre à ce courriel, écrire à marketing@transferai.ci ou nous joindre sur WhatsApp au ${WHATSAPP}.</p>
+  <p>Vous pouvez aussi répondre à ce courriel, écrire à marketing@transferai.ci ou nous joindre sur WhatsApp au ${WHATSAPP}.</p>`}
   <p>Ce diagnostic est un repère indicatif fondé sur vos réponses déclaratives ; il ne remplace pas un audit.</p>
-  <p>L'Équipe TransferAI<br><a href="${SITE_URL}">${SITE_URL.replace(/^https?:\/\//, "")}</a></p>
+  <p>${partner ? escapeHtml(partner.signature) : "L'Équipe TransferAI"}<br><a href="${SITE_URL}">${SITE_URL.replace(/^https?:\/\//, "")}</a></p>
 </div>`;
   const prospectText = [
     `Bonjour ${fullName},`,
@@ -248,34 +272,50 @@ Deno.serve(async (req) => {
     `Première étape : ${firstStepTitle}. ${firstStepDetail}`,
     ``,
     `Vous venez de réaliser l'étape 1 de votre audit IA gratuit.`,
-    `Étape suivante : un Entretien-conseil de 30 minutes avec l'un de nos experts : ${CALENDLY_URL}`,
-    `Vous pouvez aussi répondre à ce courriel, écrire à marketing@transferai.ci ou nous joindre sur WhatsApp au ${WHATSAPP}.`,
+    ...(partner
+      ? [
+          `${partner.name} a reçu votre diagnostic et vous recontacte pour la suite : le questionnaire de préparation, puis un Entretien-conseil de 30 minutes.`,
+          `Pour toute question, répondez simplement à ce courriel.`,
+        ]
+      : [
+          `Étape suivante : un Entretien-conseil de 30 minutes avec l'un de nos experts : ${CALENDLY_URL}`,
+          `Vous pouvez aussi répondre à ce courriel, écrire à marketing@transferai.ci ou nous joindre sur WhatsApp au ${WHATSAPP}.`,
+        ]),
     ``,
-    `L'Équipe TransferAI`,
+    partner ? partner.signature : `L'Équipe TransferAI`,
   ].join("\n");
   const prospectStatus = await sendEmail(
     email,
     `Votre Diagnostic IA Flash — niveau ${level}/5`,
     prospectHtml,
     prospectText,
-    "marketing@transferai.ci",
+    partner ? partner.replyTo : "marketing@transferai.ci",
   );
 
   // 2. Courriel de suivi à marketing@ (l'assistante de direction gère le suivi des prospects)
-  const adminEmail = FOLLOWUP_EMAIL;
+  // Lien partenaire : la fiche part au partenaire, avec TransferAI en copie pour la consolidation.
+  const adminEmail: string | string[] = partner ? partner.notify : FOLLOWUP_EMAIL;
+  const adminCc = partner ? [FOLLOWUP_EMAIL] : undefined;
   const crmLine =
     crmStatus.startsWith("created:")
       ? `CRM : nouvelle fiche « lead Flash » créée (${crmStatus.slice(8)})`
       : crmStatus.startsWith("updated:")
         ? `CRM : prospect déjà connu (${crmStatus.slice(8)}), note ajoutée`
-        : crmStatus === "skipped_no_consent"
+        : crmStatus.startsWith("skipped_partner:")
+          ? `CRM TransferAI : non ajouté (prospect suivi par le partenaire)`
+          : crmStatus === "skipped_no_consent"
           ? `CRM : non ajouté (le prospect n'a pas accepté d'être recontacté)`
           : `CRM : ÉCHEC de l'enregistrement (${crmStatus}) — à saisir à la main`;
   const adminText = [
     `Nouveau Diagnostic IA Flash`,
     ``,
+    partner
+      ? `Diagnostic réalisé par le lien ${partner.name}. Le suivi revient à ${partner.name} : questionnaire de préparation, puis Entretien-conseil de 30 minutes. TransferAI (en copie) ne contacte pas ce prospect.`
+      : "",
     p.consent_contact === true
-      ? `Prochaine étape : proposer l'Entretien-conseil de 30 minutes (${CALENDLY_URL}). Répondre à ce courriel écrit directement au prospect.`
+      ? partner
+        ? `Le prospect accepte d'être recontacté. Répondre à ce courriel écrit directement au prospect.`
+        : `Prochaine étape : proposer l'Entretien-conseil de 30 minutes (${CALENDLY_URL}). Répondre à ce courriel écrit directement au prospect.`
       : `Le prospect n'a pas accepté d'être recontacté : ne pas le relancer.`,
     crmLine,
     ``,
@@ -296,10 +336,11 @@ Deno.serve(async (req) => {
   ].join("\n");
   const adminStatus = await sendEmail(
     adminEmail,
-    `Diagnostic Flash — ${organization} (${level}/5)`,
+    `${partner ? `[${partner.name}] ` : ""}Diagnostic Flash — ${organization} (${level}/5)`,
     `<pre style="font-family:Arial,sans-serif;white-space:pre-wrap">${escapeHtml(adminText)}</pre>`,
     adminText,
     email,
+    adminCc,
   );
 
   await supabase
