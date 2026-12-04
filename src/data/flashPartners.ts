@@ -9,6 +9,7 @@ export type FlashPartner = {
 
 export const flashPartners: Record<string, FlashPartner> = {
   sati: { code: "sati", name: "SATI SARL", shortName: "SATI" },
+  nettelecom: { code: "nettelecom", name: "Nettelecom", shortName: "Nettelecom" },
 };
 
 export const getFlashPartner = (raw: string | null | undefined): FlashPartner | null => {

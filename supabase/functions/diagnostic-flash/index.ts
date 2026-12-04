@@ -34,6 +34,16 @@ const PARTNERS: Record<string, Partner> = {
     replyTo: "ahui.sika@sati.ci",
     signature: "L'équipe SATI, avec TransferAI Africa",
   },
+  // Lien Nettelecom (demande de Marius du 04/12/2026) : fiche à M. BEDA et à Marius ; réponses des prospects à M. BEDA.
+  nettelecom: {
+    code: "nettelecom",
+    name: "Nettelecom",
+    notify: ["beda.casimir@nettelecom.ci", "marius.ayoro@transferai.ci"],
+    // Copie cachée de la synthèse envoyée au prospect (la fiche lui arrive déjà en destinataire direct).
+    bcc: ["marius.ayoro@transferai.ci"],
+    replyTo: "beda.casimir@nettelecom.ci",
+    signature: "L'équipe Nettelecom, avec TransferAI Africa",
+  },
 };
 const getPartner = (raw: unknown): Partner | null => {
   const code = typeof raw === "string" ? raw.trim().toLowerCase() : "";
@@ -345,7 +355,8 @@ Deno.serve(async (req) => {
     adminText,
     email,
     adminCc,
-    partner?.bcc,
+    // Pas de copie cachée à une adresse déjà destinataire de la fiche (évite le doublon).
+    partner?.bcc.filter((a) => !partner.notify.includes(a)),
   );
 
   await supabase
