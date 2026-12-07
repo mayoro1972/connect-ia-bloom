@@ -5,11 +5,21 @@ export type FlashPartner = {
   code: string;
   name: string; // raison sociale affichée
   shortName: string;
+  /** Texte de la suite affiché au prospect, quand il diffère de « <name> reçoit votre diagnostic et vous recontacte ». */
+  followup?: string;
 };
 
 export const flashPartners: Record<string, FlashPartner> = {
   sati: { code: "sati", name: "SATI SARL", shortName: "SATI" },
   nettelecom: { code: "nettelecom", name: "Nettelecom", shortName: "Nettelecom" },
+  // Lien EUGEKA (demande de Marius du 07/12/2026) : cabinet RH partenaire, porte d'entrée des structures qu'il accompagne.
+  eugeka: {
+    code: "eugeka",
+    name: "EUGEKA Formations & Conseils",
+    shortName: "EUGEKA",
+    followup:
+      "EUGEKA Formations & Conseils et TransferAI Africa reçoivent votre diagnostic et vous recontactent pour les deux étapes suivantes : le questionnaire de préparation, puis un entretien-conseil de 30 minutes, avec un volet consacré à vos effectifs et à vos recrutements.",
+  },
 };
 
 export const getFlashPartner = (raw: string | null | undefined): FlashPartner | null => {

@@ -9,9 +9,11 @@ import { auditContacts } from "@/lib/site-links";
 import AuditContactBlock from "@/components/audit/AuditContactBlock";
 import {
   computeFlashResult,
+  computeRhResult,
   flashChallenges,
   flashDimensionLabels,
   flashQuestions,
+  flashRhQuestions,
   flashSectors,
   flashSizes,
   type FlashChallenge,
@@ -25,6 +27,12 @@ const supabaseKey =
   SUPABASE_PUBLISHABLE_KEY;
 
 const MAX_CHALLENGES = 3;
+// Parcours unique : les 11 questions de maturité, puis les 3 questions du volet RH (hors score).
+const allQuestions = [
+  ...flashQuestions.map((q) => ({ id: q.id, text: q.text, options: q.options, section: flashDimensionLabels[q.dimension] })),
+  ...flashRhQuestions.map((q) => ({ id: q.id, text: q.text, options: q.options, section: "Volet RH — effectifs et recrutement" })),
+];
+const RH_PARTNER_NAME = "EUGEKA Formations & Conseils";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Stage = "profile" | "questions" | "contact" | "result";
@@ -61,6 +69,8 @@ const DiagnosticFlashPage = () => {
   const [sending, setSending] = useState(false);
   const [emailStatus, setEmailStatus] = useState<"idle" | "sent" | "failed">("idle");
   const [contactError, setContactError] = useState("");
+  // Accord explicite (case décochée par défaut) pour être présenté au partenaire RH si un besoin RH ressort.
+  const [rhIntro, setRhIntro] = useState(false);
 
   useEffect(() => {
     trackAnalyticsEvent("diagnostic_flash_view");
@@ -72,7 +82,7 @@ const DiagnosticFlashPage = () => {
 
   const points = useMemo(() => {
     const out: Record<string, number> = {};
-    for (const q of flashQuestions) {
+    for (const q of allQuestions) {
       const idx = selected[q.id];
       if (idx !== undefined) out[q.id] = q.options[idx].points;
     }
@@ -80,9 +90,13 @@ const DiagnosticFlashPage = () => {
   }, [selected]);
 
   const result = useMemo(() => computeFlashResult(points, profile), [points, profile]);
+  const rhResult = useMemo(() => computeRhResult(points), [points]);
+  // La mise en relation RH n'est proposée que sur le lien TransferAI et sur le lien EUGEKA, jamais sur celui d'un autre partenaire.
+  const rhIntroOffered = rhResult.hasNeed && (!partner || partner.code === "eugeka");
+  const isEugeka = partner?.code === "eugeka";
 
-  const question = flashQuestions[active];
-  const progress = Math.round((Object.keys(selected).length / flashQuestions.length) * 100);
+  const question = allQuestions[active];
+  const progress = Math.round((Object.keys(selected).length / allQuestions.length) * 100);
 
   const toggleChallenge = (id: FlashChallenge) => {
     setProfile((p) => {
@@ -131,6 +145,17 @@ const DiagnosticFlashPage = () => {
             useCases: result.useCases.map((u) => ({ id: u.id, title: u.title, gain: u.gain })),
             dimensions: result.dimensions.map((d) => ({ label: d.label, percent: d.percent })),
           },
+          rh: {
+            needLabel: rhResult.needLabel,
+            hasNeed: rhResult.hasNeed,
+            answers: flashRhQuestions.map((q) => ({
+              question: q.text,
+              answer: selected[q.id] !== undefined ? q.options[selected[q.id]].label : "",
+            })),
+            recommendations: rhResult.recommendations,
+            // Sur le lien EUGEKA, le prospect s'adresse déjà à EUGEKA : l'accord de recontact vaut mise en relation.
+            introConsent: rhIntroOffered && (isEugeka ? contact.consent_contact : rhIntro),
+          },
         }),
       });
       window.clearTimeout(timer);
@@ -149,6 +174,7 @@ const DiagnosticFlashPage = () => {
     setStage("profile");
     setActive(0);
     setSelected({});
+    setRhIntro(false);
     setEmailStatus("idle");
   };
 
@@ -177,8 +203,8 @@ const DiagnosticFlashPage = () => {
                   Où en est votre organisation avec l'intelligence artificielle ?
                 </h1>
                 <p className="mt-4 max-w-3xl text-base leading-7 text-white/80">
-                  11 questions, 5 minutes. Vous obtenez tout de suite votre niveau de maturité IA sur 5, trois cas
-                  d'usage adaptés à votre secteur et la première étape à engager.
+                  14 questions, 6 minutes. Vous obtenez tout de suite votre niveau de maturité IA sur 5, trois cas
+                  d'usage adaptés à votre secteur, la première étape à engager et un repère sur vos besoins RH.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-4 text-sm text-white/75">
                   <span className="inline-flex items-center gap-2"><Timer size={16} className="text-orange-300" /> Résultat immédiat</span>
@@ -260,9 +286,9 @@ const DiagnosticFlashPage = () => {
                 <div className="rounded-[26px] border border-border bg-card p-6 shadow-[0_24px_60px_-48px_rgba(16,33,61,0.28)] md:p-8">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="font-semibold uppercase tracking-[0.18em] text-primary">
-                      Étape 2 sur 3 — {flashDimensionLabels[question.dimension]}
+                      Étape 2 sur 3 — {question.section}
                     </span>
-                    <span className="text-muted-foreground">Question {active + 1} / {flashQuestions.length}</span>
+                    <span className="text-muted-foreground">Question {active + 1} / {allQuestions.length}</span>
                   </div>
                   <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted">
                     <div className="h-full rounded-full bg-orange-gradient transition-all" style={{ width: `${progress}%` }} />
@@ -279,7 +305,7 @@ const DiagnosticFlashPage = () => {
                           onClick={() => {
                             setSelected((s) => ({ ...s, [question.id]: idx }));
                             window.setTimeout(() => {
-                              if (active < flashQuestions.length - 1) setActive((a) => a + 1);
+                              if (active < allQuestions.length - 1) setActive((a) => a + 1);
                             }, 220);
                           }}
                           className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left text-sm transition ${
@@ -301,10 +327,10 @@ const DiagnosticFlashPage = () => {
                     >
                       <ArrowLeft size={16} /> Précédent
                     </button>
-                    {active === flashQuestions.length - 1 ? (
+                    {active === allQuestions.length - 1 ? (
                       <button
                         type="button"
-                        disabled={Object.keys(selected).length < flashQuestions.length}
+                        disabled={Object.keys(selected).length < allQuestions.length}
                         onClick={() => setStage("contact")}
                         className="inline-flex items-center gap-2 rounded-full bg-orange-gradient px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
                       >
@@ -368,6 +394,15 @@ const DiagnosticFlashPage = () => {
                       ni transmises à un tiers (<Link to="/confidentialite" className="underline">politique de confidentialité</Link>).
                     </span>
                   </label>
+                  {rhIntroOffered && !isEugeka && (
+                    <label className="mt-3 flex items-start gap-3 text-sm text-muted-foreground">
+                      <input type="checkbox" className="mt-1" checked={rhIntro} onChange={(e) => setRhIntro(e.target.checked)} />
+                      <span>
+                        Vos réponses font ressortir un besoin RH. J'accepte que TransferAI me présente, lors de la restitution, à son
+                        partenaire RH {RH_PARTNER_NAME} (recrutement, formation). Rien ne lui est transmis sans cet accord.
+                      </span>
+                    </label>
+                  )}
                   {contactError && <p className="mt-4 text-sm font-semibold text-rose-600">{contactError}</p>}
                   <div className="mt-7 flex items-center justify-between">
                     <button
@@ -473,13 +508,30 @@ const DiagnosticFlashPage = () => {
                     <p className="mt-2 text-sm leading-7 text-card-foreground/80">{result.firstStep.detail}</p>
                   </section>
 
+                  <section className="mt-10 break-inside-avoid rounded-2xl border border-border p-6">
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Volet RH — effectifs et recrutement</p>
+                    <h2 className="mt-2 font-heading text-xl font-bold text-card-foreground">{rhResult.needLabel}</h2>
+                    <ul className="mt-3 space-y-2 text-sm leading-6 text-card-foreground/80">
+                      {rhResult.recommendations.map((r) => (
+                        <li key={r} className="flex gap-2"><CheckCircle2 size={16} className="mt-1 shrink-0 text-primary" /> {r}</li>
+                      ))}
+                    </ul>
+                    {rhIntroOffered && (isEugeka ? contact.consent_contact : rhIntro) && (
+                      <p className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800 print:bg-white">
+                        {isEugeka
+                          ? `${RH_PARTNER_NAME} étudiera ce volet avec vous lors de l'entretien-conseil.`
+                          : `Lors de la restitution, nous vous présenterons ${RH_PARTNER_NAME}, notre partenaire RH, comme vous l'avez accepté.`}
+                      </p>
+                    )}
+                  </section>
+
                   {partner ? (
                   <section className="mt-10 break-inside-avoid rounded-2xl border border-border p-6">
                     <h2 className="font-heading text-xl font-bold text-card-foreground">La suite, avec {partner.shortName}</h2>
                     <p className="mt-2 text-sm leading-7 text-card-foreground/80">
-                      Vous venez de réaliser l'étape 1 de votre audit IA gratuit. {partner.name} reçoit votre diagnostic et
-                      vous recontacte pour les deux étapes suivantes : le questionnaire de préparation, puis un
-                      entretien-conseil de 30 minutes.
+                      Vous venez de réaliser l'étape 1 de votre audit IA gratuit.{" "}
+                      {partner.followup ??
+                        `${partner.name} reçoit votre diagnostic et vous recontacte pour les deux étapes suivantes : le questionnaire de préparation, puis un entretien-conseil de 30 minutes.`}
                     </p>
                     <div className="mt-6 flex flex-wrap gap-3 print:hidden">
                       <button

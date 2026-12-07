@@ -44,10 +44,26 @@ const PARTNERS: Record<string, Partner> = {
     replyTo: "beda.casimir@nettelecom.ci",
     signature: "L'équipe Nettelecom, avec TransferAI Africa",
   },
+  // Lien EUGEKA (demande de Marius du 07/12/2026) : fiche à EUGEKA (adresse inscrite à l'annuaire IDU) et à Marius ;
+  // réponses des prospects à EUGEKA.
+  eugeka: {
+    code: "eugeka",
+    name: "EUGEKA Formations & Conseils",
+    notify: ["euforcon225@gmail.com", "marius.ayoro@transferai.ci"],
+    bcc: ["marius.ayoro@transferai.ci"],
+    replyTo: "euforcon225@gmail.com",
+    signature: "L'équipe EUGEKA Formations & Conseils, avec TransferAI Africa",
+  },
 };
+// Partenaire RH vers lequel TransferAI oriente, avec l'accord explicite du prospect, un besoin RH repéré par le volet RH.
+const RH_PARTNER_NAME = "EUGEKA Formations & Conseils";
 const getPartner = (raw: unknown): Partner | null => {
   const code = typeof raw === "string" ? raw.trim().toLowerCase() : "";
   return Object.prototype.hasOwnProperty.call(PARTNERS, code) ? PARTNERS[code] : null;
+};
+const partnerIsOther = (raw: unknown) => {
+  const pa = getPartner(raw);
+  return !!pa && pa.code !== "eugeka";
 };
 const WHATSAPP = "+225 07 98 83 13 26";
 
@@ -84,6 +100,14 @@ type Payload = {
     firstStep?: { title?: string; detail?: string };
     useCases?: UseCase[];
     dimensions?: { label?: string; percent?: number }[];
+  };
+  // Volet RH (07/12/2026) : hors score de maturité.
+  rh?: {
+    needLabel?: string;
+    hasNeed?: boolean;
+    answers?: { question?: string; answer?: string }[];
+    recommendations?: string[];
+    introConsent?: boolean;
   };
 };
 
@@ -138,6 +162,20 @@ Deno.serve(async (req) => {
     percent: Math.max(0, Math.min(100, Math.round(Number(d?.percent) || 0))),
   }));
 
+  const rhIn = p.rh ?? {};
+  const rh = {
+    needLabel: clean(rhIn.needLabel, 40),
+    hasNeed: rhIn.hasNeed === true,
+    answers: (Array.isArray(rhIn.answers) ? rhIn.answers : []).slice(0, 3).map((a) => ({
+      question: clean(a?.question, 200),
+      answer: clean(a?.answer, 120),
+    })),
+    recommendations: (Array.isArray(rhIn.recommendations) ? rhIn.recommendations : []).slice(0, 3).map((x) => clean(x, 240)),
+    // L'accord de mise en relation n'a de sens que sur le lien TransferAI ou EUGEKA, jamais sur celui d'un autre partenaire.
+    introConsent: rhIn.introConsent === true,
+  };
+  const rhIntroAllowed = !partnerIsOther(p.partner);
+
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const supabase = createClient(supabaseUrl, getSupabaseSecretKey(), {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -155,6 +193,8 @@ Deno.serve(async (req) => {
   for (const [k, v] of Object.entries(p.answers ?? {}).slice(0, 30)) {
     if (/^[a-z0-9-]{1,20}$/.test(k) && Number.isFinite(Number(v))) answers[k] = Number(v);
   }
+
+  if (rhIntroAllowed && rh.hasNeed) answers["rh-intro"] = rh.introConsent ? 1 : 0;
 
   const { data: row, error } = await supabase
     .from("diagnostic_flash_submissions")
@@ -260,6 +300,8 @@ Deno.serve(async (req) => {
   <table style="font-size:14px">${dimHtml}</table>
   <h3 style="margin-top:20px">Vos 3 cas d'usage prioritaires</h3>
   <ol>${ucHtml}</ol>
+  ${rh.needLabel ? `<h3>Volet RH — ${escapeHtml(rh.needLabel)}</h3>
+  <ul>${rh.recommendations.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>` : ""}
   <h3>Première étape recommandée</h3>
   <p><strong>${escapeHtml(firstStepTitle)}</strong><br>${escapeHtml(firstStepDetail)}</p>
   ${partner
@@ -281,6 +323,7 @@ Deno.serve(async (req) => {
     `Cas d'usage prioritaires :`,
     ...useCases.map((u, i) => `${i + 1}. ${u.title} — ${u.gain}`),
     ``,
+    ...(rh.needLabel ? [`Volet RH — ${rh.needLabel} :`, ...rh.recommendations.map((x) => `- ${x}`), ``] : []),
     `Première étape : ${firstStepTitle}. ${firstStepDetail}`,
     ``,
     `Vous venez de réaliser l'étape 1 de votre audit IA gratuit.`,
@@ -346,6 +389,20 @@ Deno.serve(async (req) => {
     `Point faible : ${clean(r.weakestLabel, 60) || clean(r.weakest, 40)}`,
     `Cas d'usage proposés : ${useCases.map((u) => u.title).join(" ; ")}`,
     ``,
+    ...(rh.needLabel
+      ? [
+          `VOLET RH — ${rh.needLabel}`,
+          ...rh.answers.map((a) => `- ${a.question} → ${a.answer}`),
+          rh.hasNeed && rhIntroAllowed
+            ? rh.introConsent
+              ? `→ À LA RESTITUTION : présenter ${RH_PARTNER_NAME}. Le prospect a donné son accord à la mise en relation.`
+              : `→ À la restitution : proposer une mise en relation avec ${RH_PARTNER_NAME} (accord du prospect NON encore donné : le demander, ne rien transmettre avant).`
+            : rh.hasNeed
+              ? `→ Besoin RH repéré (lien partenaire : pas de mise en relation proposée).`
+              : `→ Pas de besoin RH particulier.`,
+          ``,
+        ]
+      : []),
     `Identifiant : ${row.id}`,
   ].join("\n");
   const adminStatus = await sendEmail(

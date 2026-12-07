@@ -145,6 +145,72 @@ export const flashQuestions: FlashQuestion[] = [
   },
 ];
 
+// Volet RH (ajouté le 07/12/2026) : trois questions hors score de maturité IA.
+// Elles repèrent un besoin RH (recrutement, outils, formation des équipes RH) que TransferAI peut,
+// avec l'accord explicite du prospect, orienter vers son partenaire RH EUGEKA Formations & Conseils.
+// Les points mesurent ici l'intensité du BESOIN (0 = aucun besoin, 3 = besoin fort), pas la maturité.
+export type FlashRhQuestion = { id: string; text: string; options: { label: string; points: number }[] };
+
+export const flashRhQuestions: FlashRhQuestion[] = [
+  {
+    id: "rh-1",
+    text: "Combien de recrutements prévoyez-vous dans les 12 prochains mois ?",
+    options: [
+      { label: "Aucun", points: 0 },
+      { label: "1 à 5", points: 1 },
+      { label: "6 à 20", points: 2 },
+      { label: "Plus de 20, ou des effectifs de chantier variables", points: 3 },
+    ],
+  },
+  {
+    id: "rh-2",
+    text: "Comment gérez-vous aujourd'hui les candidatures et les recrutements ?",
+    options: [
+      { label: "Avec un logiciel ou un outil RH dédié", points: 0 },
+      { label: "Avec un cabinet de recrutement extérieur", points: 1 },
+      { label: "À la main, par courriel, WhatsApp et papier", points: 2 },
+      { label: "Sans processus défini", points: 3 },
+    ],
+  },
+  {
+    id: "rh-3",
+    text: "Vos équipes RH sont-elles formées à l'usage de l'IA dans leur métier (recrutement, administration du personnel, formation) ?",
+    options: [
+      { label: "Oui, une formation pratique par métier", points: 0 },
+      { label: "Une sensibilisation a été organisée", points: 1 },
+      { label: "Quelques initiatives individuelles", points: 2 },
+      { label: "Non", points: 3 },
+    ],
+  },
+];
+
+export type FlashRhResult = {
+  need: "fort" | "modere" | "faible";
+  needLabel: string;
+  /** true si un besoin RH justifie de proposer une mise en relation avec le partenaire RH. */
+  hasNeed: boolean;
+  recommendations: string[];
+};
+
+export function computeRhResult(answers: Record<string, number>): FlashRhResult {
+  const volume = answers["rh-1"] ?? 0;
+  const process = answers["rh-2"] ?? 0;
+  const training = answers["rh-3"] ?? 0;
+  const total = volume + process + training;
+  const need = volume >= 2 || total >= 6 ? "fort" : total >= 4 ? "modere" : "faible";
+  const recommendations: string[] = [];
+  if (volume >= 2) recommendations.push("Sécuriser vos recrutements à venir : fiches de poste, grille de présélection écrite à l'avance, appui d'un cabinet RH.");
+  if (process >= 2) recommendations.push("Structurer le traitement des candidatures : un circuit unique, des réponses à chaque candidat, une trace des décisions.");
+  if (training >= 2) recommendations.push("Former vos équipes RH à l'IA sur leurs tâches réelles, avec la protection des données du personnel (loi n° 2013-450).");
+  if (!recommendations.length) recommendations.push("Votre fonction RH paraît outillée : l'enjeu est d'encadrer l'usage de l'IA sur les données du personnel.");
+  return {
+    need,
+    needLabel: need === "fort" ? "Besoin RH marqué" : need === "modere" ? "Besoin RH modéré" : "Besoin RH faible",
+    hasNeed: need !== "faible",
+    recommendations,
+  };
+}
+
 export const flashSectors = [
   "Administration publique",
   "Banque, finance, assurance",
