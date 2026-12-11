@@ -54,14 +54,14 @@ const PARTNERS: Record<string, Partner> = {
     replyTo: "euforcon225@gmail.com",
     signature: "L'équipe EUGEKA Formations & Conseils, avec TransferAI Africa",
   },
-  // Lien BTA (demande de Marius du 11/12/2026). Tant que BTA n'a pas désigné ses destinataires, la fiche
-  // ne part qu'à Marius (et marketing@ en copie) : aucune donnée de prospect n'est transmise à BTA sans accord.
+  // Lien BTA (demande de Marius du 11/12/2026) : fiche à M. Armand KOUASSI (BTA, adresse donnée par Marius le
+  // 11/12/2026) et à Marius ; réponses des prospects à M. KOUASSI ; copie cachée de la synthèse prospect à Marius.
   bta: {
     code: "bta",
     name: "Business Technology Advanced (BTA)",
-    notify: ["marius.ayoro@transferai.ci"],
+    notify: ["karmand@btadvanced.net", "marius.ayoro@transferai.ci"],
     bcc: ["marius.ayoro@transferai.ci"],
-    replyTo: "marius.ayoro@transferai.ci",
+    replyTo: "karmand@btadvanced.net",
     signature: "L'équipe BTA, avec TransferAI Africa",
   },
 };
