@@ -20,6 +20,15 @@ export const flashPartners: Record<string, FlashPartner> = {
     followup:
       "EUGEKA Formations & Conseils et TransferAI Africa reçoivent votre diagnostic et vous recontactent pour les deux étapes suivantes : le questionnaire de préparation, puis un entretien-conseil de 30 minutes, avec un volet consacré à vos effectifs et à vos recrutements.",
   },
+  // Lien BTA (demande de Marius du 11/12/2026) : intégrateur réseau, sécurité, vidéosurveillance et téléphonie IP.
+  // Son suivi couvre aussi le volet socle technique (serveurs, réseau, caméras, standard).
+  bta: {
+    code: "bta",
+    name: "Business Technology Advanced (BTA)",
+    shortName: "BTA",
+    followup:
+      "Business Technology Advanced (BTA) et TransferAI Africa reçoivent votre diagnostic et vous recontactent pour les deux étapes suivantes : le questionnaire de préparation, puis un entretien-conseil de 30 minutes, avec un volet consacré à votre socle technique (serveurs, réseau, vidéosurveillance, téléphonie).",
+  },
 };
 
 export const getFlashPartner = (raw: string | null | undefined): FlashPartner | null => {

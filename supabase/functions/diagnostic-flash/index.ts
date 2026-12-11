@@ -54,6 +54,16 @@ const PARTNERS: Record<string, Partner> = {
     replyTo: "euforcon225@gmail.com",
     signature: "L'équipe EUGEKA Formations & Conseils, avec TransferAI Africa",
   },
+  // Lien BTA (demande de Marius du 11/12/2026). Tant que BTA n'a pas désigné ses destinataires, la fiche
+  // ne part qu'à Marius (et marketing@ en copie) : aucune donnée de prospect n'est transmise à BTA sans accord.
+  bta: {
+    code: "bta",
+    name: "Business Technology Advanced (BTA)",
+    notify: ["marius.ayoro@transferai.ci"],
+    bcc: ["marius.ayoro@transferai.ci"],
+    replyTo: "marius.ayoro@transferai.ci",
+    signature: "L'équipe BTA, avec TransferAI Africa",
+  },
 };
 // Partenaire RH vers lequel TransferAI oriente, avec l'accord explicite du prospect, un besoin RH repéré par le volet RH.
 const RH_PARTNER_NAME = "EUGEKA Formations & Conseils";
@@ -100,6 +110,13 @@ type Payload = {
     firstStep?: { title?: string; detail?: string };
     useCases?: UseCase[];
     dimensions?: { label?: string; percent?: number }[];
+  };
+  // Volet socle technique (11/12/2026) : hors score de maturité.
+  socle?: {
+    needLabel?: string;
+    hasNeed?: boolean;
+    answers?: { question?: string; answer?: string }[];
+    recommendations?: string[];
   };
   // Volet RH (07/12/2026) : hors score de maturité.
   rh?: {
@@ -154,6 +171,7 @@ Deno.serve(async (req) => {
     id: clean(u?.id, 40),
     title: clean(u?.title, 120),
     gain: clean(u?.gain, 240),
+    demo: clean((u as { status?: string })?.status, 20) === "demonstrateur",
   }));
   const firstStepTitle = clean(r.firstStep?.title, 160);
   const firstStepDetail = clean(r.firstStep?.detail, 400);
@@ -175,6 +193,16 @@ Deno.serve(async (req) => {
     introConsent: rhIn.introConsent === true,
   };
   const rhIntroAllowed = !partnerIsOther(p.partner);
+  const socleIn = p.socle ?? {};
+  const socle = {
+    needLabel: clean(socleIn.needLabel, 40),
+    hasNeed: socleIn.hasNeed === true,
+    answers: (Array.isArray(socleIn.answers) ? socleIn.answers : []).slice(0, 3).map((a) => ({
+      question: clean(a?.question, 200),
+      answer: clean(a?.answer, 120),
+    })),
+    recommendations: (Array.isArray(socleIn.recommendations) ? socleIn.recommendations : []).slice(0, 3).map((x) => clean(x, 300)),
+  };
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const supabase = createClient(supabaseUrl, getSupabaseSecretKey(), {
@@ -287,7 +315,7 @@ Deno.serve(async (req) => {
 
   // 1. Courriel au prospect
   const ucHtml = useCases
-    .map((u) => `<li style="margin-bottom:8px"><strong>${escapeHtml(u.title)}</strong><br>${escapeHtml(u.gain)}</li>`)
+    .map((u) => `<li style="margin-bottom:8px"><strong>${escapeHtml(u.title)}</strong>${u.demo ? " <em>(démonstrateur opérationnel)</em>" : ""}<br>${escapeHtml(u.gain)}</li>`)
     .join("");
   const dimHtml = dimensions
     .map((d) => `<tr><td style="padding:4px 12px 4px 0">${escapeHtml(d.label)}</td><td><strong>${d.percent} %</strong></td></tr>`)
@@ -302,6 +330,8 @@ Deno.serve(async (req) => {
   <ol>${ucHtml}</ol>
   ${rh.needLabel ? `<h3>Volet RH — ${escapeHtml(rh.needLabel)}</h3>
   <ul>${rh.recommendations.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>` : ""}
+  ${socle.needLabel ? `<h3>Socle technique — ${escapeHtml(socle.needLabel)}</h3>
+  <ul>${socle.recommendations.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>` : ""}
   <h3>Première étape recommandée</h3>
   <p><strong>${escapeHtml(firstStepTitle)}</strong><br>${escapeHtml(firstStepDetail)}</p>
   ${partner
@@ -321,9 +351,10 @@ Deno.serve(async (req) => {
     ...dimensions.map((d) => `- ${d.label} : ${d.percent} %`),
     ``,
     `Cas d'usage prioritaires :`,
-    ...useCases.map((u, i) => `${i + 1}. ${u.title} — ${u.gain}`),
+    ...useCases.map((u, i) => `${i + 1}. ${u.title}${u.demo ? " (démonstrateur opérationnel)" : ""} — ${u.gain}`),
     ``,
     ...(rh.needLabel ? [`Volet RH — ${rh.needLabel} :`, ...rh.recommendations.map((x) => `- ${x}`), ``] : []),
+    ...(socle.needLabel ? [`Socle technique — ${socle.needLabel} :`, ...socle.recommendations.map((x) => `- ${x}`), ``] : []),
     `Première étape : ${firstStepTitle}. ${firstStepDetail}`,
     ``,
     `Vous venez de réaliser l'étape 1 de votre audit IA gratuit.`,
@@ -387,7 +418,7 @@ Deno.serve(async (req) => {
     `Score : ${percent} % — niveau ${level}/5 (${levelLabel})`,
     ...dimensions.map((d) => `- ${d.label} : ${d.percent} %`),
     `Point faible : ${clean(r.weakestLabel, 60) || clean(r.weakest, 40)}`,
-    `Cas d'usage proposés : ${useCases.map((u) => u.title).join(" ; ")}`,
+    `Cas d'usage proposés : ${useCases.map((u) => `${u.title}${u.demo ? " (démonstrateur)" : ""}`).join(" ; ")}`,
     ``,
     ...(rh.needLabel
       ? [
@@ -400,6 +431,16 @@ Deno.serve(async (req) => {
             : rh.hasNeed
               ? `→ Besoin RH repéré (lien partenaire : pas de mise en relation proposée).`
               : `→ Pas de besoin RH particulier.`,
+          ``,
+        ]
+      : []),
+    ...(socle.needLabel
+      ? [
+          `SOCLE TECHNIQUE — ${socle.needLabel}`,
+          ...socle.answers.map((a) => `- ${a.question} → ${a.answer}`),
+          socle.hasNeed
+            ? `→ Opportunités d'intégration à examiner à la restitution : ${socle.recommendations.length} piste(s) ci-dessus (serveurs/hébergement local, vidéosurveillance, téléphonie).`
+            : `→ Pas de besoin d'infrastructure particulier.`,
           ``,
         ]
       : []),

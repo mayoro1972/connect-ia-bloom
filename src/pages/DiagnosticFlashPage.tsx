@@ -10,6 +10,9 @@ import AuditContactBlock from "@/components/audit/AuditContactBlock";
 import {
   computeFlashResult,
   computeRhResult,
+  computeSocleResult,
+  flashSocleQuestions,
+  flashUseCaseStatusLabel,
   flashChallenges,
   flashDimensionLabels,
   flashQuestions,
@@ -27,10 +30,11 @@ const supabaseKey =
   SUPABASE_PUBLISHABLE_KEY;
 
 const MAX_CHALLENGES = 3;
-// Parcours unique : les 11 questions de maturité, puis les 3 questions du volet RH (hors score).
+// Parcours unique : les questions de maturité, puis les volets RH et socle technique (hors score).
 const allQuestions = [
   ...flashQuestions.map((q) => ({ id: q.id, text: q.text, options: q.options, section: flashDimensionLabels[q.dimension] })),
   ...flashRhQuestions.map((q) => ({ id: q.id, text: q.text, options: q.options, section: "Volet RH — effectifs et recrutement" })),
+  ...flashSocleQuestions.map((q) => ({ id: q.id, text: q.text, options: q.options, section: "Socle technique — serveurs, caméras, téléphonie" })),
 ];
 const RH_PARTNER_NAME = "EUGEKA Formations & Conseils";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -91,6 +95,7 @@ const DiagnosticFlashPage = () => {
 
   const result = useMemo(() => computeFlashResult(points, profile), [points, profile]);
   const rhResult = useMemo(() => computeRhResult(points), [points]);
+  const socleResult = useMemo(() => computeSocleResult(points), [points]);
   // La mise en relation RH n'est proposée que sur le lien TransferAI et sur le lien EUGEKA, jamais sur celui d'un autre partenaire.
   const rhIntroOffered = rhResult.hasNeed && (!partner || partner.code === "eugeka");
   const isEugeka = partner?.code === "eugeka";
@@ -142,8 +147,17 @@ const DiagnosticFlashPage = () => {
             weakest: result.weakest,
             weakestLabel: flashDimensionLabels[result.weakest],
             firstStep: result.firstStep,
-            useCases: result.useCases.map((u) => ({ id: u.id, title: u.title, gain: u.gain })),
+            useCases: result.useCases.map((u) => ({ id: u.id, title: u.title, gain: u.gain, status: u.status ?? "production" })),
             dimensions: result.dimensions.map((d) => ({ label: d.label, percent: d.percent })),
+          },
+          socle: {
+            needLabel: socleResult.needLabel,
+            hasNeed: socleResult.hasNeed,
+            answers: flashSocleQuestions.map((q) => ({
+              question: q.text,
+              answer: selected[q.id] !== undefined ? q.options[selected[q.id]].label : "",
+            })),
+            recommendations: socleResult.recommendations,
           },
           rh: {
             needLabel: rhResult.needLabel,
@@ -203,12 +217,12 @@ const DiagnosticFlashPage = () => {
                   Où en est votre organisation avec l'intelligence artificielle ?
                 </h1>
                 <p className="mt-4 max-w-3xl text-base leading-7 text-white/80">
-                  14 questions, 6 minutes. Vous obtenez tout de suite votre niveau de maturité IA sur 5, trois cas
-                  d'usage adaptés à votre secteur, la première étape à engager et un repère sur vos besoins RH.
+                  {allQuestions.length} questions, 7 minutes. Vous obtenez tout de suite votre niveau de maturité IA sur 5, trois cas
+                  d'usage adaptés à votre secteur, la première étape à engager, et un repère sur vos besoins RH et sur votre socle technique.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-4 text-sm text-white/75">
                   <span className="inline-flex items-center gap-2"><Timer size={16} className="text-orange-300" /> Résultat immédiat</span>
-                  <span className="inline-flex items-center gap-2"><CheckCircle2 size={16} className="text-orange-300" /> Cas d'usage déjà en production</span>
+                  <span className="inline-flex items-center gap-2"><CheckCircle2 size={16} className="text-orange-300" /> Cas d'usage démontrables en direct</span>
                   <span className="inline-flex items-center gap-2"><Lock size={16} className="text-orange-300" /> Aucune donnée transmise à un outil d'IA</span>
                 </div>
               </div>
@@ -488,12 +502,17 @@ const DiagnosticFlashPage = () => {
                   <section className="mt-10 break-inside-avoid">
                     <h2 className="font-heading text-xl font-bold text-card-foreground">Vos 3 cas d'usage prioritaires</h2>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      Choisis selon votre secteur et vos difficultés, parmi des solutions que TransferAI fait déjà tourner en production.
+                      Choisis selon votre secteur et vos difficultés, parmi des solutions TransferAI déjà en production ou démontrables en direct.
                     </p>
                     <div className="mt-5 grid gap-4 md:grid-cols-3">
                       {result.useCases.map((u, i) => (
                         <div key={u.id} className="break-inside-avoid rounded-2xl border border-border p-5">
-                          <p className="font-heading text-sm font-bold text-primary">{i + 1}</p>
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="font-heading text-sm font-bold text-primary">{i + 1}</p>
+                            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${u.status === "demonstrateur" ? "bg-sky-50 text-sky-700" : "bg-emerald-50 text-emerald-700"}`}>
+                              {flashUseCaseStatusLabel(u)}
+                            </span>
+                          </div>
                           <h3 className="mt-1 font-heading text-base font-bold text-card-foreground">{u.title}</h3>
                           <p className="mt-2 text-sm leading-6 text-muted-foreground">{u.description}</p>
                           <p className="mt-3 text-sm font-semibold leading-6 text-card-foreground">{u.gain}</p>
@@ -523,6 +542,16 @@ const DiagnosticFlashPage = () => {
                           : `Lors de la restitution, nous vous présenterons ${RH_PARTNER_NAME}, notre partenaire RH, comme vous l'avez accepté.`}
                       </p>
                     )}
+                  </section>
+
+                  <section className="mt-10 break-inside-avoid rounded-2xl border border-border p-6">
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Socle technique — serveurs, caméras, téléphonie</p>
+                    <h2 className="mt-2 font-heading text-xl font-bold text-card-foreground">{socleResult.needLabel}</h2>
+                    <ul className="mt-3 space-y-2 text-sm leading-6 text-card-foreground/80">
+                      {socleResult.recommendations.map((r) => (
+                        <li key={r} className="flex gap-2"><CheckCircle2 size={16} className="mt-1 shrink-0 text-primary" /> {r}</li>
+                      ))}
+                    </ul>
                   </section>
 
                   {partner ? (

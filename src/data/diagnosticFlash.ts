@@ -1,8 +1,9 @@
 // Diagnostic IA Flash — niveau gratuit de l'offre de diagnostic TransferAI.
 // Le score et les recommandations sont calculés par des règles fixes (aucun appel à un modèle d'IA) :
 // le résultat est instantané, reproductible et ne transmet aucune donnée à un tiers.
-// Les cas d'usage proposés sont tirés du catalogue interne n° 199 (31/08/2026), section 3, et ne
-// retiennent QUE ceux au statut « Actif en production ». Aucun client n'est nommé.
+// Les cas d'usage proposés sont tirés du catalogue interne n° 199 (31/08/2026), section 3 : ceux au statut
+// « Actif en production », plus (depuis le 11/12/2026) des démonstrateurs opérationnels, signalés comme tels
+// au prospect par le champ `status`. Aucun client n'est nommé.
 
 export type FlashDimension = "strategie" | "donnees" | "usages" | "competences" | "gouvernance";
 
@@ -211,9 +212,75 @@ export function computeRhResult(answers: Record<string, number>): FlashRhResult 
   };
 }
 
+// Volet socle technique (ajouté le 11/12/2026, demande de Marius pour le lien BTA, étendu à tous les liens) :
+// trois questions hors score sur l'infrastructure (hébergement, vidéosurveillance, appels entrants).
+// Elles repèrent ce qu'un intégrateur partenaire (BTA, Nettelecom) peut installer pour porter l'IA.
+// Les points mesurent l'intensité du BESOIN (0 = aucun, 3 = fort), pas la maturité.
+export const flashSocleQuestions: FlashRhQuestion[] = [
+  {
+    id: "socle-1",
+    text: "Où sont hébergés vos serveurs et vos données de travail ?",
+    options: [
+      { label: "Chez un hébergeur ou dans un centre de données en Côte d'Ivoire", points: 0 },
+      { label: "Dans une salle serveur interne, entretenue", points: 1 },
+      { label: "Dans des services en ligne à l'étranger (cloud, messagerie)", points: 2 },
+      { label: "Sur les postes des collaborateurs, sans serveur central", points: 3 },
+    ],
+  },
+  {
+    id: "socle-2",
+    text: "Comment vos images de vidéosurveillance sont-elles exploitées ?",
+    options: [
+      { label: "Nous n'avons pas de caméras, et pas de besoin", points: 0 },
+      { label: "Avec une analyse automatique et des alertes", points: 0 },
+      { label: "Un agent les regarde en continu", points: 2 },
+      { label: "On ne les regarde qu'après un incident", points: 3 },
+    ],
+  },
+  {
+    id: "socle-3",
+    text: "Comment sont traités les appels de vos clients ou usagers ?",
+    options: [
+      { label: "Par un standard avec suivi et statistiques des appels", points: 0 },
+      { label: "Par un standard classique, sans suivi", points: 1 },
+      { label: "Sur les téléphones portables des collaborateurs", points: 2 },
+      { label: "Beaucoup d'appels restent sans réponse", points: 3 },
+    ],
+  },
+];
+
+export type FlashSocleResult = { need: "fort" | "modere" | "faible"; needLabel: string; hasNeed: boolean; recommendations: string[] };
+
+export function computeSocleResult(answers: Record<string, number>): FlashSocleResult {
+  const host = answers["socle-1"] ?? 0;
+  const video = answers["socle-2"] ?? 0;
+  const calls = answers["socle-3"] ?? 0;
+  const total = host + video + calls;
+  const need = total >= 6 || Math.max(host, video, calls) === 3 ? "fort" : total >= 3 ? "modere" : "faible";
+  const recommendations: string[] = [];
+  if (host >= 2)
+    recommendations.push(
+      host === 3
+        ? "Centraliser vos données sur un serveur sécurisé et sauvegardé : c'est le socle de tout assistant IA, et la condition pour garder vos données en Côte d'Ivoire."
+        : "Évaluer un hébergement local de vos données sensibles : une IA installée sur votre serveur ou chez un hébergeur ivoirien évite tout transfert hors du pays.",
+    );
+  if (video >= 2)
+    recommendations.push("Vos caméras peuvent travailler pour vous : une analyse automatique des images (intrusion, comptage, comportements à risque) envoie une alerte au lieu d'heures d'enregistrement à visionner.");
+  if (calls >= 2)
+    recommendations.push("Professionnaliser l'accueil téléphonique : un standard IP avec suivi des appels, puis un assistant vocal qui répond à toute heure et transmet un résumé à vos équipes.");
+  if (!recommendations.length) recommendations.push("Votre socle technique paraît en place : il pourra accueillir des solutions d'IA sans investissement lourd.");
+  return {
+    need,
+    needLabel: need === "fort" ? "Socle à renforcer" : need === "modere" ? "Socle à compléter" : "Socle en place",
+    hasNeed: need !== "faible",
+    recommendations,
+  };
+}
+
 export const flashSectors = [
   "Administration publique",
   "Banque, finance, assurance",
+  "Mutuelles et prévoyance",
   "Énergie, pétrole, industrie",
   "Transport et logistique",
   "Santé",
@@ -238,7 +305,11 @@ export type FlashChallenge =
   | "sante"
   | "veille"
   | "commercial"
-  | "securite";
+  | "securite"
+  | "telephonie"
+  | "donnees-sensibles"
+  | "remboursements"
+  | "adoption";
 
 export const flashChallenges: { id: FlashChallenge; label: string }[] = [
   { id: "courrier", label: "Trop de courriers et de documents à traiter" },
@@ -251,6 +322,10 @@ export const flashChallenges: { id: FlashChallenge; label: string }[] = [
   { id: "veille", label: "Veille sectorielle ou réglementaire" },
   { id: "commercial", label: "Prospection et suivi commercial" },
   { id: "securite", label: "Sensibilisation des équipes à la cybersécurité" },
+  { id: "telephonie", label: "Appels clients manqués ou mal suivis" },
+  { id: "donnees-sensibles", label: "Crainte de faire fuir des données en utilisant l'IA" },
+  { id: "remboursements", label: "Contrôle des prises en charge et remboursements" },
+  { id: "adoption", label: "Équipes qui utilisent l'IA sans méthode ni cadre" },
 ];
 
 export type FlashUseCase = {
@@ -262,9 +337,14 @@ export type FlashUseCase = {
   sectors: (typeof flashSectors)[number][];
   /** Cas propre à un secteur : jamais proposé aux autres (ex. agence immobilière à une boutique). */
   sectorOnly?: boolean;
+  /** « production » par défaut ; « demonstrateur » = chaîne complète sur données d'essai, affiché comme tel. */
+  status?: "production" | "demonstrateur";
 };
 
-// Uniquement des cas « Actif en production » du catalogue 199 — démontrables en direct.
+export const flashUseCaseStatusLabel = (u: FlashUseCase) =>
+  u.status === "demonstrateur" ? "Démonstrateur opérationnel" : "En production";
+
+// Cas « Actif en production » du catalogue 199, puis démonstrateurs signalés — tous démontrables en direct.
 export const flashUseCases: FlashUseCase[] = [
   {
     id: "rag",
@@ -282,7 +362,7 @@ export const flashUseCases: FlashUseCase[] = [
       "Le courrier est lu, les données personnelles sont masquées avant tout passage par l'IA, une réponse est proposée puis validée par un responsable avant envoi et archivage.",
     gain: "Délais de réponse réduits, sans jamais exposer de données nominatives.",
     challenges: ["courrier"],
-    sectors: ["Administration publique", "Banque, finance, assurance", "ONG et organisations internationales"],
+    sectors: ["Administration publique", "Banque, finance, assurance", "Mutuelles et prévoyance", "ONG et organisations internationales"],
   },
   {
     id: "cr-reunion",
@@ -300,7 +380,7 @@ export const flashUseCases: FlashUseCase[] = [
       "L'agent qualifie et répond aux demandes sur WhatsApp, et passe la main à un humain dès qu'une demande sort de son périmètre, avec une note pour le conseiller.",
     gain: "Réponse immédiate à toute heure ; vos conseillers ne traitent plus que les cas utiles.",
     challenges: ["relation-client", "commercial"],
-    sectors: ["Commerce et distribution", "Immobilier", "Santé", "Banque, finance, assurance", "Télécoms et numérique"],
+    sectors: ["Commerce et distribution", "Immobilier", "Santé", "Banque, finance, assurance", "Mutuelles et prévoyance", "Télécoms et numérique"],
   },
   {
     id: "boite-reception",
@@ -410,6 +490,56 @@ export const flashUseCases: FlashUseCase[] = [
     challenges: ["commercial", "relation-client"],
     sectors: ["Immobilier"],
     sectorOnly: true,
+  },
+  // Ajouts du 11/12/2026 (lien BTA, étendus à tous) : démonstrateurs, signalés comme tels.
+  {
+    id: "tiers-payant",
+    title: "Contrôle des demandes de prise en charge",
+    description:
+      "Chaque demande de prise en charge ou de remboursement est vérifiée automatiquement (droits, plafonds, doublons, pièces manquantes) ; seuls les dossiers douteux remontent à un gestionnaire.",
+    gain: "Des remboursements plus rapides pour les adhérents et moins de fraudes qui passent inaperçues.",
+    challenges: ["remboursements", "finance"],
+    sectors: ["Mutuelles et prévoyance", "Banque, finance, assurance", "Santé"],
+    status: "demonstrateur",
+  },
+  {
+    id: "accueil-vocal",
+    title: "Assistant vocal d'accueil et de service client",
+    description:
+      "Un assistant répond au téléphone à toute heure, traite les demandes simples, prend les messages et transmet à vos équipes un résumé de chaque appel.",
+    gain: "Plus d'appel perdu ; vos conseillers ne rappellent que les demandes qui le méritent.",
+    challenges: ["telephonie", "relation-client"],
+    sectors: ["Télécoms et numérique", "Banque, finance, assurance", "Mutuelles et prévoyance", "Commerce et distribution", "Transport et logistique"],
+    status: "demonstrateur",
+  },
+  {
+    id: "pii-guard",
+    title: "Protection des données avant tout usage de l'IA",
+    description:
+      "Noms, numéros de compte, téléphones et identifiants sont masqués automatiquement avant qu'un texte ne parte vers un outil d'IA, puis restitués dans la réponse.",
+    gain: "Vos équipes profitent de l'IA sans exposer les données de vos clients, conformément à la loi n° 2013-450.",
+    challenges: ["donnees-sensibles", "securite"],
+    sectors: ["Banque, finance, assurance", "Mutuelles et prévoyance", "Administration publique", "Santé"],
+    status: "demonstrateur",
+  },
+  {
+    id: "rapport-agences",
+    title: "Rapport quotidien des agences et points de vente",
+    description:
+      "Chaque soir, les responsables d'agence ou de point de vente remplissent un rapport court depuis leur téléphone ; la direction reçoit le lendemain matin une synthèse avec les écarts à traiter.",
+    gain: "Une vue consolidée de tout le réseau chaque matin, sans relance ni tableur à compiler.",
+    challenges: ["terrain", "finance"],
+    sectors: ["Commerce et distribution", "Énergie, pétrole, industrie", "Banque, finance, assurance", "Mutuelles et prévoyance"],
+    status: "demonstrateur",
+  },
+  {
+    id: "formation-metier",
+    title: "Formation pratique à l'IA par métier",
+    description:
+      "Vos équipes apprennent à utiliser Copilot, ChatGPT ou Claude sur leurs propres tâches, avec une charte d'usage qui fixe ce qu'on peut confier à l'IA.",
+    gain: "Des gains de temps immédiats et un usage de l'IA encadré dans toute l'organisation.",
+    challenges: ["adoption", "donnees-sensibles"],
+    sectors: ["Administration publique", "Banque, finance, assurance", "Mutuelles et prévoyance", "Services et conseil", "Éducation et formation", "Énergie, pétrole, industrie"],
   },
 ];
 
