@@ -1,6 +1,7 @@
 import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/HeroSection";
 import HomeEntrySection from "@/components/HomeEntrySection";
+import HomeCyberSection from "@/components/HomeCyberSection";
 import HomeAuditSection from "@/components/HomeAuditSection";
 import MetiersSection from "@/components/MetiersSection";
 import WhyUsSection from "@/components/WhyUsSection";
@@ -17,6 +18,7 @@ const Index = () => {
         <AnimatedLogoWatermarks />
         <Navbar />
         <HeroSection />
+        <HomeCyberSection />
         <MetiersSection />
         <HomeEntrySection />
         <HomeAuditSection />

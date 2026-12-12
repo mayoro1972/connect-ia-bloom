@@ -21,6 +21,7 @@ const rawEn = {
     freeWebinars: "FREE WEBINARS",
     consultingIA: "ADVISORY",
     devSolutionsIA: "AUTOMATION",
+    bouclierCyber: "AI CYBER SHIELD",
     aiTools: "AI TOOLS",
     events: "EVENTS",
     blog: "RESOURCES & AI WATCH",

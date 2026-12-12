@@ -91,6 +91,17 @@ const getSeoMeta = (pathname: string, language: "fr" | "en"): SeoMeta => {
   const routeMap: Array<{ path: string; meta: SeoMeta }> = language === "en"
     ? [
         {
+          path: "/bouclier-cyber-ia",
+          meta: {
+            title: `AI Cyber Shield: AI-augmented cybersecurity | ${SITE_NAME}`,
+            description:
+              "Protection, AI-triaged security alerts explained in plain language on WhatsApp, and AI governance, with Nettelecom in Côte d'Ivoire. Free Cyber & AI mini-course in 2027.",
+            robots: "index,follow",
+            canonicalPath: "/bouclier-cyber-ia",
+            ogType: "website",
+          },
+        },
+        {
           path: "/education",
           meta: {
             title: `Education | ${SITE_NAME}`,
@@ -180,6 +191,17 @@ const getSeoMeta = (pathname: string, language: "fr" | "en"): SeoMeta => {
         },
       ]
     : [
+        {
+          path: "/bouclier-cyber-ia",
+          meta: {
+            title: `Bouclier Cyber IA : la cybersécurité augmentée par l'IA | ${SITE_NAME}`,
+            description:
+              "Protection des postes et du réseau, alertes de sécurité triées par l'IA et expliquées en français sur WhatsApp, encadrement de l'usage de l'IA, avec Nettelecom. Mini-formation gratuite Cyber & IA en 2027.",
+            robots: "index,follow",
+            canonicalPath: "/bouclier-cyber-ia",
+            ogType: "website",
+          },
+        },
         {
           path: "/education",
           meta: {

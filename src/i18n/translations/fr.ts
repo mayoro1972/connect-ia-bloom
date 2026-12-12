@@ -21,6 +21,7 @@ const rawFr = {
     freeWebinars: "WEBINAIRES GRATUITS",
     consultingIA: "CONSEIL & ADOPTION",
     devSolutionsIA: "AUTOMATISATION",
+    bouclierCyber: "BOUCLIER CYBER IA",
     aiTools: "OUTILS IA",
     events: "ÉVÉNEMENTS",
     blog: "RESSOURCES & VEILLE IA",

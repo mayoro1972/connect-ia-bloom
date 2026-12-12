@@ -31,6 +31,7 @@ const navItems: NavItem[] = [
       { key: "enterprises", href: "/entreprises" },
       { key: "consultingIA", href: "/consulting-ia" },
       { key: "devSolutionsIA", href: "/developpement-solutions-ia" },
+      { key: "bouclierCyber", href: "/bouclier-cyber-ia" },
       { key: "contenuIA", href: "/createur-contenu-ia" },
       { key: "auditIA", href: "/audit-ia-gratuit" },
     ],
