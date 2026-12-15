@@ -91,6 +91,17 @@ const getSeoMeta = (pathname: string, language: "fr" | "en"): SeoMeta => {
   const routeMap: Array<{ path: string; meta: SeoMeta }> = language === "en"
     ? [
         {
+          path: "/diagnostic-cyber-gratuit",
+          meta: {
+            title: `Free cyber diagnosis and Cyber & AI mini-course | ${SITE_NAME}`,
+            description:
+              "Request a free one-hour cyber diagnosis or register for the free Cyber & AI mini-course 2027, with TransferAI and Nettelecom in Côte d'Ivoire.",
+            robots: "index,follow",
+            canonicalPath: "/diagnostic-cyber-gratuit",
+            ogType: "website",
+          },
+        },
+        {
           path: "/bouclier-cyber-ia",
           meta: {
             title: `AI Cyber Shield: AI-augmented cybersecurity | ${SITE_NAME}`,
@@ -191,6 +202,17 @@ const getSeoMeta = (pathname: string, language: "fr" | "en"): SeoMeta => {
         },
       ]
     : [
+        {
+          path: "/diagnostic-cyber-gratuit",
+          meta: {
+            title: `Diagnostic cyber gratuit et mini-formation Cyber & IA | ${SITE_NAME}`,
+            description:
+              "Demandez un diagnostic cyber gratuit d'une heure ou inscrivez-vous à la mini-formation gratuite Cyber & IA 2027, avec TransferAI et Nettelecom en Côte d'Ivoire.",
+            robots: "index,follow",
+            canonicalPath: "/diagnostic-cyber-gratuit",
+            ogType: "website",
+          },
+        },
         {
           path: "/bouclier-cyber-ia",
           meta: {

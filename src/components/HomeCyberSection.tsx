@@ -41,7 +41,7 @@ const HomeCyberSection = () => {
             </div>
             <div className="flex flex-col gap-3">
               <Link to="/bouclier-cyber-ia" className="inline-flex items-center justify-center gap-2 bg-orange-gradient font-semibold text-sm px-6 py-3 rounded-lg hover:opacity-90" style={{ color: "hsl(0 0% 100%)" }}>{c.cta} <ArrowRight size={16} /></Link>
-              <Link to="/bouclier-cyber-ia#formation" className="inline-flex items-center justify-center gap-2 border border-white/40 font-semibold text-sm px-6 py-3 rounded-lg hover:bg-white/10" style={{ color: "hsl(0 0% 100%)" }}>{c.cta2}</Link>
+              <Link to="/diagnostic-cyber-gratuit?type=formation" className="inline-flex items-center justify-center gap-2 border border-white/40 font-semibold text-sm px-6 py-3 rounded-lg hover:bg-white/10" style={{ color: "hsl(0 0% 100%)" }}>{c.cta2}</Link>
             </div>
           </div>
         </ScrollReveal>

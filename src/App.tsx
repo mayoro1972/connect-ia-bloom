@@ -47,6 +47,7 @@ const NewsletterValidation = lazy(() => import("./pages/NewsletterValidation"));
 const NewsletterUnsubscribe = lazy(() => import("./pages/NewsletterUnsubscribe"));
 const ConsultingIA = lazy(() => import("./pages/ConsultingIA"));
 const BouclierCyberIA = lazy(() => import("./pages/BouclierCyberIA"));
+const DiagnosticCyberGratuitPage = lazy(() => import("./pages/DiagnosticCyberGratuitPage"));
 const DeveloppementSolutionsIA = lazy(() => import("./pages/DeveloppementSolutionsIA"));
 const PreviewHub = lazy(() => import("./pages/PreviewHub"));
 const CatalogueDomainPreview = lazy(() => import("./pages/CatalogueDomainPreview"));
@@ -260,6 +261,7 @@ const AnimatedRoutes = () => {
           <Route path="/consulting-ia" element={<ConsultingIA />} />
           <Route path="/bouclier-cyber-ia" element={<BouclierCyberIA />} />
           <Route path="/cybersecurite-ia" element={<BouclierCyberIA />} />
+          <Route path="/diagnostic-cyber-gratuit" element={<DiagnosticCyberGratuitPage />} />
           <Route path="/developpement-solutions-ia" element={<DeveloppementSolutionsIA />} />
           <Route path="/catalogues-domaines" element={<PreviewHub />} />
           <Route path="/catalogues-domaines/:slug" element={<CatalogueDomainPreview />} />

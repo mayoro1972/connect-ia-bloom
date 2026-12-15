@@ -10,7 +10,6 @@ import PageTransition from "@/components/PageTransition";
 import AnimatedLogoWatermarks from "@/components/AnimatedLogoWatermarks";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { resolveActiveLanguage } from "@/i18n/resolveLanguage";
-import { buildContactPath } from "@/lib/site-links";
 
 const copy = {
   fr: {
@@ -160,7 +159,8 @@ const layerIcons = [ShieldCheck, Radar, Bot];
 const BouclierCyberIA = () => {
   const { language } = useLanguage();
   const c = copy[resolveActiveLanguage(language) === "en" ? "en" : "fr"];
-  const contactPath = buildContactPath("demande-renseignement");
+  const contactPath = "/diagnostic-cyber-gratuit";
+  const trainingPath = "/diagnostic-cyber-gratuit?type=formation";
 
   return (
     <PageTransition>
@@ -273,7 +273,7 @@ const BouclierCyberIA = () => {
                 ))}
               </div>
               <div className="text-center">
-                <Link to={contactPath} className="inline-flex items-center gap-2 bg-orange-gradient font-semibold text-sm px-8 py-3 rounded-lg hover:opacity-90 transition-opacity" style={{ color: "hsl(0 0% 100%)" }}><CalendarCheck size={16} /> {c.trainingCta}</Link>
+                <Link to={trainingPath} className="inline-flex items-center gap-2 bg-orange-gradient font-semibold text-sm px-8 py-3 rounded-lg hover:opacity-90 transition-opacity" style={{ color: "hsl(0 0% 100%)" }}><CalendarCheck size={16} /> {c.trainingCta}</Link>
               </div>
             </div>
 
