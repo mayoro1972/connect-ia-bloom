@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { isSupabaseConfigured, supabase, supabaseUnavailableMessage } from "@/integrations/supabase/client";
 import { sendProspectEmailNotifications } from "@/lib/prospect-emails";
 import { trackAnalyticsEvent } from "@/lib/analytics";
+import { countryFromParam, localizeDeep } from "@/data/diagnosticGuinee";
 
 /**
  * Formulaire dédié du Bouclier Cyber IA :
@@ -153,11 +154,13 @@ const inputCls =
 const DiagnosticCyberGratuitPage = () => {
   const { language } = useLanguage();
   const lang = resolveActiveLanguage(language) === "en" ? "en" : "fr";
-  const c = copy[lang];
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
+  // Version pays (?pays=gn) : mêmes champs, avec la ville, les secteurs et le cadre légal guinéens.
+  const country = countryFromParam(searchParams.get("pays"));
+  const c = localizeDeep(copy[lang], country);
   const mode: Mode = searchParams.get("type") === "formation" ? "formation" : "diagnostic";
-  const [form, setForm] = useState({ ...emptyForm });
+  const [form, setForm] = useState({ ...emptyForm, city: country === "gn" ? "Conakry" : emptyForm.city });
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -323,7 +326,7 @@ const DiagnosticCyberGratuitPage = () => {
                   <div className="grid gap-4 sm:grid-cols-2">
                     {field(c.name, true, <input className={inputCls} value={form.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" />)}
                     {field(c.email, true, <input type="email" className={inputCls} value={form.email} onChange={(e) => set("email", e.target.value)} autoComplete="email" />)}
-                    {field(c.phone, true, <input className={inputCls} value={form.phone} onChange={(e) => set("phone", e.target.value)} autoComplete="tel" placeholder="+225" />)}
+                    {field(c.phone, true, <input className={inputCls} value={form.phone} onChange={(e) => set("phone", e.target.value)} autoComplete="tel" placeholder={country === "gn" ? "+224" : "+225"} />)}
                     {field(c.company, true, <input className={inputCls} value={form.company} onChange={(e) => set("company", e.target.value)} autoComplete="organization" />)}
                     {field(c.role, false, <input className={inputCls} value={form.role} onChange={(e) => set("role", e.target.value)} />)}
                     {field(c.city, false, <input className={inputCls} value={form.city} onChange={(e) => set("city", e.target.value)} />)}

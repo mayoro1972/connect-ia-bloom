@@ -24,6 +24,7 @@ import {
 } from "@/data/diagnosticFlash";
 import { SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
 import { getFlashPartner } from "@/data/flashPartners";
+import { countryFromParam, flashCountryName, localizeDeep, localizeFlashQuestions, type FlashCountry } from "@/data/diagnosticGuinee";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim() || "https://wlhznciwuofueffyoflo.supabase.co";
 const supabaseKey =
@@ -31,10 +32,10 @@ const supabaseKey =
 
 const MAX_CHALLENGES = 3;
 // Parcours unique : les questions de maturité, puis les volets RH et socle technique (hors score).
-const allQuestions = [
-  ...flashQuestions.map((q) => ({ id: q.id, text: q.text, options: q.options, section: flashDimensionLabels[q.dimension] })),
-  ...flashRhQuestions.map((q) => ({ id: q.id, text: q.text, options: q.options, section: "Volet RH — effectifs et recrutement" })),
-  ...flashSocleQuestions.map((q) => ({ id: q.id, text: q.text, options: q.options, section: "Socle technique — serveurs, caméras, téléphonie" })),
+const buildAllQuestions = (country: FlashCountry) => [
+  ...localizeFlashQuestions(flashQuestions, country).map((q) => ({ id: q.id, text: q.text, options: q.options, section: flashDimensionLabels[q.dimension] })),
+  ...localizeDeep(flashRhQuestions, country).map((q) => ({ id: q.id, text: q.text, options: q.options, section: "Volet RH — effectifs et recrutement" })),
+  ...localizeDeep(flashSocleQuestions, country).map((q) => ({ id: q.id, text: q.text, options: q.options, section: "Socle technique — serveurs, caméras, téléphonie" })),
 ];
 const RH_PARTNER_NAME = "EUGEKA Formations & Conseils";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -57,6 +58,9 @@ const DiagnosticFlashPage = () => {
   // Lien partenaire (?partenaire=sati) : le partenaire diffuse, reçoit les résultats et assure la suite.
   const [searchParams] = useSearchParams();
   const partner = getFlashPartner(searchParams.get("partenaire"));
+  // Version pays (?pays=gn) : mêmes questions et même calcul, avec le cadre légal et les villes du pays.
+  const country = countryFromParam(searchParams.get("pays"));
+  const allQuestions = useMemo(() => buildAllQuestions(country), [country]);
   const [stage, setStage] = useState<Stage>("profile");
   const [profile, setProfile] = useState<FlashProfile>({ sector: "", size: "", challenges: [] });
   const [active, setActive] = useState(0);
@@ -67,7 +71,7 @@ const DiagnosticFlashPage = () => {
     organization: "",
     job_title: "",
     phone: "",
-    country: "Côte d'Ivoire",
+    country: flashCountryName[country],
     consent_contact: true,
   });
   const [sending, setSending] = useState(false);
@@ -93,9 +97,9 @@ const DiagnosticFlashPage = () => {
     return out;
   }, [selected]);
 
-  const result = useMemo(() => computeFlashResult(points, profile), [points, profile]);
-  const rhResult = useMemo(() => computeRhResult(points), [points]);
-  const socleResult = useMemo(() => computeSocleResult(points), [points]);
+  const result = useMemo(() => localizeDeep(computeFlashResult(points, profile), country), [points, profile, country]);
+  const rhResult = useMemo(() => localizeDeep(computeRhResult(points), country), [points, country]);
+  const socleResult = useMemo(() => localizeDeep(computeSocleResult(points), country), [points, country]);
   // La mise en relation RH n'est proposée que sur le lien TransferAI et sur le lien EUGEKA, jamais sur celui d'un autre partenaire.
   const rhIntroOffered = rhResult.hasNeed && (!partner || partner.code === "eugeka");
   const isEugeka = partner?.code === "eugeka";
@@ -153,7 +157,7 @@ const DiagnosticFlashPage = () => {
           socle: {
             needLabel: socleResult.needLabel,
             hasNeed: socleResult.hasNeed,
-            answers: flashSocleQuestions.map((q) => ({
+            answers: localizeDeep(flashSocleQuestions, country).map((q) => ({
               question: q.text,
               answer: selected[q.id] !== undefined ? q.options[selected[q.id]].label : "",
             })),
@@ -162,7 +166,7 @@ const DiagnosticFlashPage = () => {
           rh: {
             needLabel: rhResult.needLabel,
             hasNeed: rhResult.hasNeed,
-            answers: flashRhQuestions.map((q) => ({
+            answers: localizeDeep(flashRhQuestions, country).map((q) => ({
               question: q.text,
               answer: selected[q.id] !== undefined ? q.options[selected[q.id]].label : "",
             })),
