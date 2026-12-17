@@ -54,6 +54,16 @@ const PARTNERS: Record<string, Partner> = {
     replyTo: "euforcon225@gmail.com",
     signature: "L'équipe EUGEKA Formations & Conseils, avec TransferAI Africa",
   },
+  // Lien HESTIA (demande de Marius du 17/12/2026, version Guinée) : fiche à M. AYBAH (HESTIA) et à Marius ;
+  // réponses des prospects à HESTIA ; copie cachée à Marius.
+  hestia: {
+    code: "hestia",
+    name: "HESTIA SARL",
+    notify: ["aybah@hestia-sarl.com", "marius.ayoro@transferai.ci"],
+    bcc: ["marius.ayoro@transferai.ci"],
+    replyTo: "aybah@hestia-sarl.com",
+    signature: "L'équipe HESTIA SARL, avec TransferAI Africa",
+  },
   // Lien BTA (demande de Marius du 11/12/2026) : fiche à M. Armand KOUASSI (BTA, adresse donnée par Marius le
   // 11/12/2026) et à Marius ; réponses des prospects à M. KOUASSI ; copie cachée de la synthèse prospect à Marius.
   bta: {

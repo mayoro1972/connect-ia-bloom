@@ -29,6 +29,14 @@ export const flashPartners: Record<string, FlashPartner> = {
     followup:
       "Business Technology Advanced (BTA) et TransferAI Africa reçoivent votre diagnostic et vous recontactent pour les deux étapes suivantes : le questionnaire de préparation, puis un entretien-conseil de 30 minutes, avec un volet consacré à votre socle technique (serveurs, réseau, vidéosurveillance, téléphonie).",
   },
+  // Lien HESTIA (Conakry, Guinée, demande de Marius du 17/12/2026) : intégrateur, revendeur de l'offre TransferAI.
+  hestia: {
+    code: "hestia",
+    name: "HESTIA SARL",
+    shortName: "HESTIA",
+    followup:
+      "HESTIA SARL et TransferAI Africa reçoivent votre diagnostic et vous recontactent pour les deux étapes suivantes : le questionnaire de préparation, puis un entretien-conseil de 30 minutes, avec un volet consacré à votre organisation et à votre socle informatique.",
+  },
 };
 
 export const getFlashPartner = (raw: string | null | undefined): FlashPartner | null => {
