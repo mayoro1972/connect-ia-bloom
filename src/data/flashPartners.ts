@@ -11,6 +11,9 @@ export type FlashPartner = {
 
 export const flashPartners: Record<string, FlashPartner> = {
   sati: { code: "sati", name: "SATI SARL", shortName: "SATI" },
+  // Lien PETRO IVOIRE (demande de Marius du 17/12/2026) : client de SATI, même circuit que SATI (fiche à SATI, copie à Marius).
+  // Code distinct pour suivre les diagnostics issus de ce lien ; la marque affichée reste SATI.
+  petroivoire: { code: "petroivoire", name: "SATI SARL", shortName: "SATI" },
   nettelecom: { code: "nettelecom", name: "Nettelecom", shortName: "Nettelecom" },
   // Lien EUGEKA (demande de Marius du 07/12/2026) : cabinet RH partenaire, porte d'entrée des structures qu'il accompagne.
   eugeka: {

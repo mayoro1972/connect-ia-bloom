@@ -34,6 +34,15 @@ const PARTNERS: Record<string, Partner> = {
     replyTo: "ahui.sika@sati.ci",
     signature: "L'équipe SATI, avec TransferAI Africa",
   },
+  // Lien PETRO IVOIRE (demande de Marius du 17/12/2026) : client de SATI, fiche à SATI et copie cachée à Marius, comme pour SATI.
+  petroivoire: {
+    code: "petroivoire",
+    name: "SATI SARL",
+    notify: ["ahui.sika@sati.ci", "alexandra.ekissi@sati.ci"],
+    bcc: ["marius.ayoro@transferai.ci"],
+    replyTo: "ahui.sika@sati.ci",
+    signature: "L'équipe SATI, avec TransferAI Africa",
+  },
   // Lien Nettelecom (demande de Marius du 04/12/2026) : fiche à M. BEDA et à Marius ; réponses des prospects à M. BEDA.
   nettelecom: {
     code: "nettelecom",
