@@ -40,6 +40,14 @@ export const flashPartners: Record<string, FlashPartner> = {
     followup:
       "HESTIA SARL et TransferAI Africa reçoivent votre diagnostic et vous recontactent pour les deux étapes suivantes : le questionnaire de préparation, puis un entretien-conseil de 30 minutes, avec un volet consacré à votre organisation et à votre socle informatique.",
   },
+  // Lien FM General Services (demande de Marius du 21/12/2026) : commissionnaire en douane, Treichville (Abidjan).
+  fm: {
+    code: "fm",
+    name: "FM General Services",
+    shortName: "FM General Services",
+    followup:
+      "FM General Services et TransferAI Africa reçoivent votre diagnostic et vous recontactent pour les deux étapes suivantes : le questionnaire de préparation, puis un entretien-conseil de 30 minutes, avec un volet consacré à vos processus de dossiers, de relances et de suivi client.",
+  },
 };
 
 export const getFlashPartner = (raw: string | null | undefined): FlashPartner | null => {

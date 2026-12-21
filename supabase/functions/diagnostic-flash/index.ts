@@ -83,6 +83,16 @@ const PARTNERS: Record<string, Partner> = {
     replyTo: "karmand@btadvanced.net",
     signature: "L'équipe BTA, avec TransferAI Africa",
   },
+  // Lien FM General Services (demande de Marius du 21/12/2026) : fiche à Marius seul tant que FM n'a pas
+  // désigné ses destinataires ; réponses des prospects à Marius ; copie cachée de la synthèse prospect à Marius.
+  fm: {
+    code: "fm",
+    name: "FM General Services",
+    notify: ["marius.ayoro@transferai.ci"],
+    bcc: ["marius.ayoro@transferai.ci"],
+    replyTo: "marius.ayoro@transferai.ci",
+    signature: "L'équipe FM General Services, avec TransferAI Africa",
+  },
 };
 // Partenaire RH vers lequel TransferAI oriente, avec l'accord explicite du prospect, un besoin RH repéré par le volet RH.
 const RH_PARTNER_NAME = "EUGEKA Formations & Conseils";
